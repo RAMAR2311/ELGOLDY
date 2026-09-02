@@ -157,6 +157,14 @@
                 <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="Logo El Goldy" class="me-3" style="height: 50px; border-radius: 6px; box-shadow: 0 0 10px rgba(255,140,0,0.5);">
                 <span class="text-white fs-3" style="letter-spacing: -1px;">HOT <span style="color: var(--brand-orange);">DOGS</span> <small class="text-white-50 ms-1" style="font-size: 1rem; font-weight: normal; letter-spacing: 0;">El Goldy</small></span>
             </a>
+
+            {% if current_user.is_authenticated and current_user.rol == 'admin' %}
+                {% if pago_servidor and pago_servidor.estado in ['al_dia', 'pagado'] %}
+                <button type="button" class="btn btn-sm ms-auto rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center" style="background-color: #d1e7dd; color: #0f5132; border: 1.5px solid #111;" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                    <i class="fa-solid fa-check-circle me-1"></i> Zenic: Al día
+                </button>
+                {% endif %}
+            {% endif %}
         </div>
     </nav>
 
@@ -255,13 +263,157 @@
         </div>
         {% endif %}
 
+        {% if current_user.is_authenticated and current_user.rol == 'admin' and pago_servidor %}
+            {% if pago_servidor.estado == 'preventivo' %}
+                <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between mb-4" role="alert">
+                    <div>
+                        <i class="fa-solid fa-calendar-day me-2 fs-5"></i>
+                        <strong>Mensualidad Servidor Zenic:</strong> Vence el 20 de {{ pago_servidor.mes_nombre }} (faltan {{ pago_servidor.dias_restantes }} días)
+                    </div>
+                    <button type="button" class="btn btn-sm btn-dark rounded-pill fw-bold px-3 ms-2" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                        Ver Pago
+                    </button>
+                </div>
+            {% elif pago_servidor.estado == 'hoy' %}
+                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between mb-4" role="alert">
+                    <div>
+                        <i class="fa-solid fa-triangle-exclamation me-2 fs-5"></i>
+                        <strong>¡Hoy 20 de {{ pago_servidor.mes_nombre }} vence la mensualidad de tu Servidor Zenic!</strong>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill fw-bold text-danger px-3 ms-2" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                        Pagar Hoy
+                    </button>
+                </div>
+            {% elif pago_servidor.estado == 'gabela' %}
+                <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between mb-4" role="alert">
+                    <div>
+                        <i class="fa-solid fa-clock-rotate-left me-2 fs-5"></i>
+                        ⏳ <strong>Periodo de gracia Servidor Zenic</strong> (quedan {{ pago_servidor.dias_gabela }} días de gabela). Venció el 20 de {{ pago_servidor.mes_nombre }}.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-dark rounded-pill fw-bold px-3 ms-2" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                        Reportar Pago
+                    </button>
+                </div>
+            {% elif pago_servidor.estado == 'vencido' %}
+                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between mb-4" role="alert">
+                    <div>
+                        <i class="fa-solid fa-radiation me-2 fs-5"></i>
+                        🚨 <strong>Mensualidad Servidor Zenic vencida</strong> (Gabela de 5 días agotada). Venció el 20 de {{ pago_servidor.mes_nombre }}.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill fw-bold text-danger px-3 ms-2" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                        Reportar Pago
+                    </button>
+                </div>
+            {% endif %}
+        {% endif %}
+
         {% block content %}{% endblock %}
     </main>
+
+    {% if current_user.is_authenticated and current_user.rol == 'admin' and pago_servidor %}
+    <!-- Modal Pago Mensualidad Servidor Zenic -->
+    <div class="modal fade" id="modalPagoServidor" tabindex="-1" aria-labelledby="modalPagoServidorLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-brand-black text-white" style="border-bottom: 3px solid var(--brand-orange);">
+                    <h5 class="modal-title fw-bold" id="modalPagoServidorLabel">
+                        <i class="fa-solid fa-server me-2" style="color: var(--brand-orange);"></i>Pago Mensualidad Servidor Zenic
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Badge con la fecha de vencimiento -->
+                    <div class="text-center mb-3">
+                        <span class="badge bg-secondary rounded-pill px-3 py-2 fs-6">
+                            <i class="fa-regular fa-calendar-check me-1"></i> Vencimiento: 20 de {{ pago_servidor.mes_nombre }} {{ pago_servidor.anio }}
+                        </span>
+                    </div>
+
+                    <!-- Tarjeta destacada con el monto mensual en grande -->
+                    <div class="card text-center border-0 bg-light p-3 mb-4 rounded-3 shadow-sm">
+                        <small class="text-muted text-uppercase fw-bold">Monto Mensualidad</small>
+                        <h2 class="fw-extrabold text-dark m-0 mt-1" style="font-size: 2.2rem;">${{ pago_servidor.monto }} <small class="fs-6 text-muted">COP</small></h2>
+                    </div>
+
+                    <h6 class="fw-bold mb-3 text-secondary text-uppercase fs-7" style="letter-spacing: 0.5px;">Cuentas de Transferencia</h6>
+
+                    <!-- Nu Card -->
+                    <div class="card border p-3 mb-3 rounded-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="d-block text-dark fs-6"><i class="fa-solid fa-credit-card me-2" style="color: #8A05BE;"></i>Nu Bank</strong>
+                                <span class="text-muted small">Llave: <strong class="text-dark">{{ pago_servidor.nu_llave }}</strong></span>
+                            </div>
+                            <button type="button" id="btnCopiarNu" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold" onclick="copiarTexto('{{ pago_servidor.nu_llave }}', 'btnCopiarNu')">
+                                <i class="fa-solid fa-copy me-1"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nequi Card -->
+                    <div class="card border p-3 mb-4 rounded-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="d-block text-dark fs-6"><i class="fa-solid fa-mobile-screen-button text-danger me-2"></i>Nequi</strong>
+                                <span class="text-muted small">Celular: <strong class="text-dark">{{ pago_servidor.nequi_num }}</strong></span>
+                            </div>
+                            <button type="button" id="btnCopiarNequi" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold" onclick="copiarTexto('{{ pago_servidor.nequi_num }}', 'btnCopiarNequi')">
+                                <i class="fa-solid fa-copy me-1"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Botón WhatsApp -->
+                    <a href="{{ pago_servidor.whatsapp_url }}" target="_blank" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow-sm py-3 d-flex align-items-center justify-content-center">
+                        <i class="fa-brands fa-whatsapp fa-xl me-2"></i> Enviar Comprobante por WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Bootstrap JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+        function copiarTexto(texto, btnId) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto).then(() => {
+                    mostrarCopiado(btnId);
+                }).catch(err => {
+                    copiarFallback(texto, btnId);
+                });
+            } else {
+                copiarFallback(texto, btnId);
+            }
+        }
+
+        function mostrarCopiado(btnId) {
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> ¡Copiado!';
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-success', 'text-white');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('btn-success', 'text-white');
+                    btn.classList.add('btn-outline-secondary');
+                }, 2000);
+            }
+        }
+
+        function copiarFallback(texto, btnId) {
+            const input = document.createElement('input');
+            input.value = texto;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            mostrarCopiado(btnId);
+        }
+
         function formatCOP(val) {
             if (!val && val !== 0) return '';
             return Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");

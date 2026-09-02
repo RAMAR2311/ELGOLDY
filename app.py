@@ -36,6 +36,10 @@ def create_app():
     
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['UPLOAD_FOLDER'] = 'static/uploads'
+    
+    # Configuración de Pago de Servidor
+    app.config['VALOR_MENSUALIDAD_SERVIDOR'] = os.environ.get('VALOR_MENSUALIDAD_SERVIDOR', '80.000')
+    app.config['PIN_CONFIRMACION_SERVIDOR'] = os.environ.get('PIN_CONFIRMACION_SERVIDOR', '9876')
 
     # Inicializar Extensiones
     db.init_app(app)
@@ -58,6 +62,7 @@ def create_app():
     from routes.gastos import gastos_bp
     from routes.push import push_bp
     from routes.notifications import notifications_bp
+    from routes.servidor import servidor_bp
     
     app.register_blueprint(sales_bp, url_prefix='/sales')
     app.register_blueprint(inventory_bp, url_prefix='/inventory')
@@ -66,12 +71,120 @@ def create_app():
     app.register_blueprint(gastos_bp, url_prefix='/gastos')
     app.register_blueprint(push_bp, url_prefix='/push')
     app.register_blueprint(notifications_bp, url_prefix='/notifications')
+    app.register_blueprint(servidor_bp)
     
     csrf.exempt(push_bp)
     
     # Registro de Blueprint Admin
     from routes.admin import admin_bp
     app.register_blueprint(admin_bp, url_prefix='/admin')
+
+    @app.context_processor
+    def inject_pago_servidor():
+        from models import ServerPayment, obtener_hora_bogota
+        from itsdangerous import URLSafeTimedSerializer
+        import urllib.parse
+
+        meses_nombre = {
+            1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril',
+            5: 'Mayo', 6: 'Junio', 7: 'Julio', 8: 'Agosto',
+            9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'
+        }
+
+        try:
+            ahora = obtener_hora_bogota()
+            anio_actual = ahora.year
+            mes_actual = ahora.month
+            dia_actual = ahora.day
+
+            pago_existente = ServerPayment.query.filter_by(
+                anio=anio_actual,
+                mes=mes_actual,
+                estado='pagado'
+            ).first()
+
+            serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+            monto = app.config.get('VALOR_MENSUALIDAD_SERVIDOR', '80.000')
+
+            dias_restantes = None
+            dias_gabela = None
+
+            if pago_existente:
+                estado = 'pagado'
+                target_anio = anio_actual
+                target_mes = mes_actual
+            else:
+                # Calcular mes anterior
+                if mes_actual == 1:
+                    mes_anterior = 12
+                    anio_anterior = anio_actual - 1
+                else:
+                    mes_anterior = mes_actual - 1
+                    anio_anterior = anio_actual
+
+                pago_mes_anterior = ServerPayment.query.filter_by(
+                    anio=anio_anterior,
+                    mes=mes_anterior,
+                    estado='pagado'
+                ).first()
+
+                if not pago_mes_anterior:
+                    # El mes anterior no se pagó (en mora)
+                    estado = 'vencido'
+                    target_anio = anio_anterior
+                    target_mes = mes_anterior
+                else:
+                    # El mes anterior está al día; evaluar calendario del mes actual (vencimiento día 20)
+                    target_anio = anio_actual
+                    target_mes = mes_actual
+
+                    if 1 <= dia_actual <= 10:
+                        estado = 'al_dia'
+                    elif 11 <= dia_actual <= 19:
+                        estado = 'preventivo'
+                        dias_restantes = 20 - dia_actual
+                    elif dia_actual == 20:
+                        estado = 'hoy'
+                    elif 21 <= dia_actual <= 25:
+                        estado = 'gabela'
+                        dias_gabela = 25 - dia_actual + 1
+                    else:
+                        estado = 'vencido'
+
+            token = serializer.dumps({'anio': target_anio, 'mes': target_mes}, salt='server-payment-salt')
+            confirm_url = url_for('servidor_bp.confirmar_pago', token=token, _external=True)
+
+            mes_nombre = meses_nombre.get(target_mes, str(target_mes))
+
+            msg_texto = f"Hola, adjunto el comprobante de pago de la mensualidad del servidor Zenic (${monto} COP) para {target_anio}.\n\nPara confirmar mi pago en el sistema con 1 solo clic, toca aquí:\n{confirm_url}"
+            whatsapp_url = f"https://wa.me/573115643557?text={urllib.parse.quote(msg_texto)}"
+
+            pago_servidor = {
+                'estado': estado,
+                'mes_nombre': mes_nombre,
+                'anio': target_anio,
+                'monto': monto,
+                'dias_restantes': dias_restantes,
+                'dias_gabela': dias_gabela,
+                'whatsapp_url': whatsapp_url,
+                'nu_llave': '@QEI910',
+                'nequi_num': '3505422186'
+            }
+        except Exception as e:
+            app.logger.error(f"Error en inject_pago_servidor: {e}")
+            pago_servidor = {
+                'estado': 'al_dia',
+                'mes_nombre': '',
+                'anio': 2026,
+                'monto': '80.000',
+                'dias_restantes': None,
+                'dias_gabela': None,
+                'whatsapp_url': '#',
+                'nu_llave': '@QEI910',
+                'nequi_num': '3505422186'
+            }
+
+        return dict(pago_servidor=pago_servidor)
 
 
 
@@ -135,6 +248,6 @@ if __name__ == '__main__':
             )
             db.session.add(master_admin)
             db.session.commit()
-            print("🚀 [INFO] Usuario maestro 'admin@elgoldy.com' fue creado automáticamente.")
+            print("[INFO] Usuario maestro 'admin@elgoldy.com' fue creado automaticamente.")
             
     app.run(debug=True)

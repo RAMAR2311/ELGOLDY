@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card card-custom shadow-lg border-0 rounded-4 overflow-hidden">
+                <!-- Header del Card -->
+                <div class="card-header text-center py-4 bg-brand-black text-white position-relative" style="border-bottom: 4px solid var(--brand-orange);">
+                    <div class="mb-2">
+                        <i class="fa-solid fa-server fa-3x" style="color: var(--brand-orange);"></i>
+                    </div>
+                    <h4 class="fw-bold m-0 text-white">Servidor Zenic</h4>
+                    <small class="text-white-50">Confirmación de Pago de Mensualidad</small>
+                </div>
+
+                <div class="card-body p-4 text-center">
+                    {% if error_mensaje %}
+                        <!-- Estado de Error de Token/Parámetros -->
+                        <div class="alert alert-danger border-0 shadow-sm rounded-3 py-3 mb-4">
+                            <i class="fa-solid fa-triangle-exclamation fa-2x mb-2 text-danger"></i>
+                            <h5 class="fw-bold">Error de Token</h5>
+                            <p class="m-0 small">{{ error_mensaje }}</p>
+                        </div>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-dark rounded-pill fw-bold w-100 py-2">
+                            <i class="fa-solid fa-house me-2"></i> Volver al Inicio
+                        </a>
+
+                    {% elif ya_pagado %}
+                        <!-- Estado: Pago Ya Confirmado Previamente -->
+                        <div class="py-3">
+                            <div class="mb-3">
+                                <span class="badge rounded-circle bg-success p-3 text-white">
+                                    <i class="fa-solid fa-check fa-2x"></i>
+                                </span>
+                            </div>
+                            <h3 class="fw-bold text-success mb-2">¡Pago Ya Confirmado!</h3>
+                            <p class="text-muted mb-4">
+                                La mensualidad correspondiente a <strong>{{ mes_nombre }} {{ anio }}</strong> ya se encuentra registrada como <strong>PAGADA</strong> en la base de datos.
+                            </p>
+                            <a href="{{ url_for('index') }}" class="btn btn-orange rounded-pill fw-bold px-4 py-2">
+                                <i class="fa-solid fa-arrow-left me-2"></i> Regresar al Sistema
+                            </a>
+                        </div>
+
+                    {% elif exito %}
+                        <!-- Estado: Confirmación Exitosa -->
+                        <div class="py-3">
+                            <div class="mb-3">
+                                <span class="badge rounded-circle bg-success p-3 text-white shadow">
+                                    <i class="fa-solid fa-circle-check fa-3x"></i>
+                                </span>
+                            </div>
+                            <h3 class="fw-bold text-success mb-2">¡Pago Confirmado! ✅</h3>
+                            <p class="text-secondary fw-semibold mb-3">
+                                Alerta desactivada automáticamente en la aplicación.
+                            </p>
+                            <div class="p-3 bg-light rounded-3 mb-4 border text-start">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">Mes pagado:</span>
+                                    <strong class="text-dark">{{ mes_nombre }} {{ anio }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Estado del sistema:</span>
+                                    <span class="badge bg-success text-white">Al Día / Activo</span>
+                                </div>
+                            </div>
+                            <a href="{{ url_for('index') }}" class="btn btn-orange rounded-pill fw-bold px-4 py-2 w-100">
+                                <i class="fa-solid fa-house me-2"></i> Ir al Panel Principal
+                            </a>
+                        </div>
+
+                    {% else %}
+                        <!-- Formulario de Ingreso de PIN Secreto del Proveedor -->
+                        <div class="py-2">
+                            <p class="text-muted mb-4">
+                                Ingrese el <strong>PIN Secreto del Proveedor</strong> para autorizar la confirmación de pago de mensualidad para <strong>{{ mes_nombre }} {{ anio }}</strong>.
+                            </p>
+
+                            {% if error_pin %}
+                                <div class="alert alert-danger border-0 shadow-sm rounded-3 py-2 mb-3 text-start small">
+                                    {{ error_pin }}
+                                </div>
+                            {% endif %}
+
+                            <form method="POST" action="{{ url_for('servidor_bp.confirmar_pago') }}" class="text-start">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <input type="hidden" name="token" value="{{ token }}"/>
+
+                                <div class="mb-4">
+                                    <label for="pin" class="form-label fw-bold text-dark me-2">
+                                        <i class="fa-solid fa-key text-warning me-1"></i> PIN Secreto de Autorización
+                                    </label>
+                                    <input 
+                                        type="password" 
+                                        id="pin" 
+                                        name="pin" 
+                                        class="form-control form-control-lg text-center fw-bold fs-3 tracking-widest rounded-3 shadow-sm border-2" 
+                                        placeholder="••••" 
+                                        maxlength="20" 
+                                        required 
+                                        autofocus 
+                                        style="letter-spacing: 0.3em;"
+                                    >
+                                </div>
+
+                                <button type="submit" class="btn btn-orange btn-lg w-100 rounded-pill fw-bold py-2 shadow-sm">
+                                    <i class="fa-solid fa-shield-check me-2"></i> Confirmar Pago de Mensualidad
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

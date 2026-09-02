@@ -3,7 +3,10 @@ import json
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
 from models import db, PushSubscription
-import pywebpush
+try:
+    import pywebpush
+except ImportError:
+    pywebpush = None
 
 push_bp = Blueprint('push_bp', __name__)
 
@@ -51,6 +54,11 @@ def send_push_notification(user_id, title, body, url="/"):
     Función utilitaria para enviar notificaciones a un usuario específico.
     Se puede importar y usar en cualquier parte del sistema.
     """
+    if not pywebpush:
+        if current_app:
+            current_app.logger.warning("Librería 'pywebpush' no instalada. Omitiendo notificación push.")
+        return
+
     subs = PushSubscription.query.filter_by(usuario_id=user_id).all()
     if not subs:
         return
