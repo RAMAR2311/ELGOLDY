@@ -2,63 +2,105 @@
 
 {% block content %}
 <div class="row mb-4">
-    <div class="col-12 d-flex justify-content-between align-items-center mb-4">
-        <!-- Título con acento Azul Turquesa -->
-        <h2 class="fw-bolder m-0" style="color: var(--brand-yellow);">
-            <i class="fa-solid fa-list-check me-2"></i>Ventas del Día
-        </h2>
+    <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-extrabold m-0 text-brand-black font-heading">
+                <i class="fa-solid fa-list-check me-2 text-brand-orange"></i>Ventas del Día
+            </h2>
+            <p class="text-muted small mb-0">Listado cronológico de tickets y pedidos procesados hoy.</p>
+        </div>
         <div class="d-flex align-items-center gap-2">
-            <a href="/sales/nueva" class="btn btn-light rounded-pill px-4 fw-bold text-muted border shadow-sm">
-                <i class="fa-solid fa-arrow-left me-1"></i> Módulo de Caja
+            <a href="/sales/nueva" class="btn btn-orange rounded-pill px-4 fw-bold shadow-sm">
+                <i class="fa-solid fa-cash-register me-1"></i> Ir a Caja Terminal
             </a>
         </div>
     </div>
 
     <!-- UI: Resumen Financiero Rápido de Hoy -->
     <div class="col-6 col-md-4 mb-3">
-        <div class="card card-custom h-100" style="border-left: 6px solid var(--brand-yellow) !important;">
-            <div class="card-body py-3 ps-3">
-                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-money-bills me-1"></i> Efectivo Hoy</p>
-                <h4 class="fw-bolder m-0" style="color: var(--brand-yellow);">${{ (total_efectivo)|cop }}</h4>
-            </div>
+        <div class="card card-custom h-100 p-3" style="border-left: 5px solid #198754 !important;">
+            <p class="text-muted fw-bold text-uppercase mb-1 small"><i class="fa-solid fa-money-bills me-1 text-success"></i> Efectivo Hoy</p>
+            <h4 class="fw-extrabold m-0 text-brand-black font-heading">${{ (total_efectivo)|cop }}</h4>
         </div>
     </div>
     
     <div class="col-6 col-md-4 mb-3">
-        <div class="card card-custom h-100" style="border-left: 6px solid var(--brand-orange) !important;">
-            <div class="card-body py-3 ps-3">
-                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-mobile-button me-1"></i> Transf. Hoy</p>
-                <h4 class="fw-bolder m-0" style="color: var(--brand-orange);">${{ (total_transferencias)|cop }}</h4>
-            </div>
+        <div class="card card-custom h-100 p-3" style="border-left: 5px solid var(--brand-orange) !important;">
+            <p class="text-muted fw-bold text-uppercase mb-1 small"><i class="fa-solid fa-mobile-screen-button me-1 text-brand-orange"></i> Transf. Hoy</p>
+            <h4 class="fw-extrabold m-0 text-brand-black font-heading">${{ (total_transferencias)|cop }}</h4>
         </div>
     </div>
 
     <div class="col-12 col-md-4 mb-3">
-        <div class="card card-custom h-100 bg-light">
-            <div class="card-body py-3 ps-3 text-center d-flex flex-column justify-content-center">
-                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;">Total Facturado Hoy</p>
-                <h3 class="fw-bolder text-brand-black m-0">${{ (total_efectivo + total_transferencias)|cop }}</h3>
-            </div>
+        <div class="card card-custom h-100 p-3 bg-light border-0">
+            <p class="text-muted fw-bold text-uppercase mb-1 small"><i class="fa-solid fa-sack-dollar me-1 text-brand-yellow"></i> Total Facturado Hoy</p>
+            <h3 class="fw-extrabold text-brand-black m-0 font-heading">${{ (total_efectivo + total_transferencias)|cop }}</h3>
         </div>
     </div>
 </div>
 
-<div class="card card-custom p-0 overflow-hidden shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover table-striped table-custom mb-0">
-            <thead class="bg-light">
+<div class="card card-custom p-0 overflow-hidden shadow-sm mb-5 border-0">
+    <!-- Vista Móvil para Teléfonos (PWA) -->
+    <div class="d-md-none p-3 bg-light">
+        {% for venta in ventas %}
+        <div class="card border-0 rounded-4 shadow-sm p-3 mb-3 bg-white">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <span class="badge bg-dark text-white rounded-pill px-3 py-1 mb-1">Ticket #{{ "%05d"|format(venta.id) }}</span>
+                    <div class="text-muted small mt-1">
+                        <i class="fa-regular fa-clock me-1 text-brand-orange"></i>{{ venta.fecha_venta.strftime('%H:%M') }} · <i class="fa-solid fa-user me-1"></i>{{ venta.vendedor.nombre }}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <span class="fs-5 fw-extrabold text-brand-black font-heading">${{ (venta.monto_total)|cop }}</span>
+                </div>
+            </div>
+
+            <div class="pt-2 border-top d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Método:</span>
+                {% if venta.pagos|length > 1 %}
+                    <span class="badge bg-light text-dark border border-warning rounded-pill px-3 py-1">
+                        <i class="fa-solid fa-arrows-split-up-and-left me-1 text-warning"></i> Pago Mixto
+                    </span>
+                {% elif venta.pagos|length == 1 %}
+                    {% set metodo = venta.pagos[0].metodo_pago %}
+                    {% if metodo == 'efectivo' %}
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-money-bills me-1"></i> Efectivo</span>
+                    {% else %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-mobile-screen me-1"></i> {{ metodo|capitalize }}</span>
+                    {% endif %}
+                {% else %}
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1">{{ venta.metodo_pago|capitalize }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5 bg-white rounded-4 p-4 text-muted">
+            <i class="fa-solid fa-store-slash fs-1 mb-3 text-brand-orange opacity-50"></i>
+            <h5 class="text-brand-black fw-bold">No hay ventas registradas el día de hoy</h5>
+            <p class="text-muted small mb-0">Cada día este registro inicia limpio desde cero.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Vista de Tabla para Pantallas Medianas y Grandes -->
+    <div class="table-responsive d-none d-md-block">
+        <table class="table table-hover table-custom mb-0">
+            <thead>
                 <tr>
-                    <th width="120">N° TIPO</th>
+                    <th width="140" class="ps-4">TICKET N°</th>
                     <th>HORA DE COBRO</th>
-                    <th>VENDEDOR RESPONSABLE</th>
+                    <th>VENDEDOR</th>
                     <th class="text-center">VÍA DE PAGO</th>
-                    <th class="text-end" width="160">IMPORTE CERRADO</th>
+                    <th class="text-end pe-4" width="180">IMPORTE</th>
                 </tr>
             </thead>
             <tbody>
                 {% for venta in ventas %}
                 <tr>
-                    <td class="fw-bold text-brand-black align-middle">Ticket #{{ "%05d"|format(venta.id) }}</td>
+                    <td class="ps-4 fw-bold text-brand-black align-middle">
+                        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">#{{ "%05d"|format(venta.id) }}</span>
+                    </td>
                     <td class="align-middle text-muted"><i class="fa-regular fa-clock text-brand-orange me-1"></i> {{ venta.fecha_venta.strftime('%H:%M') }}</td>
                     <td class="align-middle fw-semibold text-brand-black">
                         <i class="fa-solid fa-user-circle text-muted me-1"></i> {{ venta.vendedor.nombre }}
@@ -69,28 +111,27 @@
                                   data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="left"
                                   title="{% for p in venta.pagos %}{{ p.metodo_pago|capitalize }}: ${{ (p.monto)|cop }}{% if not loop.last %}<br>{% endif %}{% endfor %}"
                                   style="cursor: help;">
-                                <i class="fa-solid fa-arrows-split-up-and-left me-1" style="color: #fd7e14;"></i> Pago Mixto
+                                <i class="fa-solid fa-arrows-split-up-and-left me-1 text-warning"></i> Pago Mixto
                             </span>
                         {% elif venta.pagos|length == 1 %}
                             {% set metodo = venta.pagos[0].metodo_pago %}
                             {% if metodo == 'efectivo' %}
-                                <span class="badge bg-light text-success border border-success border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-money-bills me-1"></i> Efectivo</span>
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-money-bills me-1"></i> Efectivo</span>
                             {% else %}
-                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|capitalize }}</span>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|capitalize }}</span>
                             {% endif %}
                         {% else %}
-                            <!-- Fallback retrocompatibilidad -->
                             <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ venta.metodo_pago|capitalize }}</span>
                         {% endif %}
                     </td>
-                    <td class="text-end align-middle fw-bolder text-brand-black fs-5 pe-4">
+                    <td class="text-end align-middle fw-extrabold text-brand-black fs-5 pe-4 font-heading">
                         ${{ (venta.monto_total)|cop }}
                     </td>
                 </tr>
                 {% else %}
                 <tr>
                     <td colspan="5" class="text-center py-5">
-                        <i class="fa-solid fa-store-slash fs-1 mb-3" style="color: var(--brand-orange);"></i>
+                        <i class="fa-solid fa-store-slash fs-1 mb-3 text-brand-orange opacity-50"></i>
                         <h4 class="text-brand-black fw-bold">No hay ventas registradas el día de hoy</h4>
                         <p class="text-muted mb-0">Cada día este registro inicia limpio desde cero.</p>
                     </td>

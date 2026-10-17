@@ -1,93 +1,113 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-5">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h2 class="fw-bold text-brand-black mb-0">Dashboard Operativo</h2>
-        <p class="text-muted">¡Bienvenido al panel central, {{ current_user.nombre }}!</p>
+        <h2 class="fw-extrabold text-brand-black mb-1 font-heading">
+            <i class="fa-solid fa-chart-pie text-brand-orange me-2"></i>Dashboard Operativo
+        </h2>
+        <p class="text-muted small mb-0">¡Bienvenido de nuevo, <strong class="text-brand-black">{{ current_user.nombre }}</strong>! Aquí tienes el balance en vivo de tu negocio.</p>
     </div>
     <div>
-        <button type="button" class="btn btn-yellow rounded-pill fw-bold shadow-sm px-4" data-bs-toggle="modal" data-bs-target="#modalBalance">
+        <button type="button" class="btn btn-yellow rounded-pill fw-bold shadow-sm px-4 py-2" data-bs-toggle="modal" data-bs-target="#modalBalance">
             <i class="fa-solid fa-scale-balanced me-2"></i>Generar Balance
         </button>
     </div>
 </div>
 
+<!-- Layout de Tarjetas Modernas -->
+<div class="row g-3 g-lg-4 mb-4">
+    <!-- 1. Tarjeta: Ingresos Totales del Ciclo -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid var(--brand-orange) !important;">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(255, 122, 0, 0.12);">
+                    <i class="fa-solid fa-sack-dollar fs-4 text-brand-orange"></i>
+                </div>
+                <span class="badge bg-light text-brand-orange border border-warning rounded-pill px-3 py-2 small">Ciclo (21 al 20)</span>
+            </div>
+            <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Ingresos del Ciclo</span>
+            <h2 class="fw-extrabold my-2 text-brand-black font-heading">${{ (total_ventas)|cop }}</h2>
+            <p class="text-muted small mb-3"><i class="fa-solid fa-receipt me-1 text-brand-orange"></i> {{ conteo_ventas }} ventas registradas con éxito</p>
+            <div class="mt-auto pt-2">
+                <a href="{{ url_for('sales_bp.historial') }}" class="btn btn-outline-dark w-100 rounded-pill py-2 fw-bold">
+                    <i class="fa-solid fa-file-invoice-dollar me-2"></i> Ver Historial de Ventas
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Tarjeta: Productos en Catálogo -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid var(--brand-yellow) !important;">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(255, 192, 0, 0.15);">
+                    <i class="fa-solid fa-cubes fs-4" style="color: #c98e00;"></i>
+                </div>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 small">Tienda El Goldy</span>
+            </div>
+            <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Catálogo Activo</span>
+            <h2 class="fw-extrabold my-2 text-brand-black font-heading">{{ total_productos }} <span class="fs-5 fw-semibold text-muted">items</span></h2>
+            <p class="text-muted small mb-3"><i class="fa-solid fa-boxes-stacked me-1" style="color: #c98e00;"></i> Productos finales, combos e insumos</p>
+            <div class="mt-auto pt-2">
+                <a href="/inventory/" class="btn btn-yellow w-100 rounded-pill py-2 fw-bold">
+                    <i class="fa-solid fa-sliders me-2"></i> Gestionar Inventario
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Tarjeta: Alertas de Stock -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid #dc3545 !important;">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(220, 53, 69, 0.12);">
+                    <i class="fa-solid fa-triangle-exclamation fs-4 text-danger"></i>
+                </div>
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-2 small">Nivel Crítico</span>
+            </div>
+            <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Materias Primas Bajas</span>
+            <h2 class="fw-extrabold my-2 text-danger font-heading">{{ productos_bajo_stock }} <span class="fs-5 fw-semibold text-muted">insumos</span></h2>
+            <p class="text-muted small mb-3">Existencias limitadas (10 o menos unidades restantes).</p>
+            <div class="mt-auto pt-2">
+                <a href="/inventory/" class="btn btn-outline-danger w-100 rounded-pill py-2 fw-bold">
+                    <i class="fa-solid fa-eye me-2"></i> Revisar Urgencias
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Generar Balance Financiero -->
-<div class="modal fade" id="modalBalance" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalBalance" tabindex="-1" aria-labelledby="modalBalanceLabel" aria-hidden="true" data-bs-backdrop="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header border-bottom-0 pb-0">
-        <h5 class="fw-bold text-brand-black"><i class="fa-solid fa-file-invoice-dollar me-2" style="color: var(--brand-yellow);"></i>Balance Financiero</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header bg-brand-black text-white border-bottom py-3" style="border-bottom: 3px solid var(--brand-orange) !important;">
+        <h5 class="modal-title fw-bold font-heading m-0" id="modalBalanceLabel">
+            <i class="fa-solid fa-file-invoice-dollar me-2" style="color: var(--brand-orange);"></i>Balance Financiero
+        </h5>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form action="{{ url_for('admin_bp.balance_financiero') }}" method="GET">
-          <div class="modal-body">
-              <p class="text-muted small">Selecciona el rango de fechas para cruzar las ventas e ingresos totales contra el Costo Directo y los Gastos Registrados.</p>
+          <div class="modal-body p-4">
+              <p class="text-muted small mb-4">Selecciona el rango de fechas para cruzar las ventas e ingresos totales contra el Costo Directo y los Gastos Registrados.</p>
               <div class="mb-3">
                   <label class="form-label fw-bold text-brand-black small">Fecha de Inicio</label>
-                  <input type="date" name="fecha_inicio" class="form-control" required>
+                  <input type="date" name="fecha_inicio" class="form-control bg-light border-0 py-2" required>
               </div>
-              <div class="mb-4">
+              <div class="mb-3">
                   <label class="form-label fw-bold text-brand-black small">Fecha de Fin</label>
-                  <input type="date" name="fecha_fin" class="form-control" required>
+                  <input type="date" name="fecha_fin" class="form-control bg-light border-0 py-2" required>
               </div>
           </div>
-          <div class="modal-footer border-top-0 pt-0">
-            <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-yellow rounded-pill px-4 fw-bold"><i class="fa-solid fa-file-pdf me-1"></i> Calcular y Validar</button>
+          <div class="modal-footer border-top-0 pt-0 bg-light d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-orange rounded-pill px-4 fw-bold shadow-sm">
+                <i class="fa-solid fa-calculator me-1"></i> Calcular y Validar
+            </button>
           </div>
       </form>
     </div>
   </div>
-</div>
-
-<!-- Layout de Tarjetas (Fila de 4 Elementos) -->
-<div class="row g-3 mb-4">
-    <!-- 1. Tarjeta: Ingresos Totales (Botones/Textos Azul Turquesa / .btn-yellow) -->
-    <div class="col-md-3">
-        <div class="card card-custom h-100 p-4">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <i class="fa-solid fa-sack-dollar fs-1" style="color: var(--brand-yellow);"></i>
-                <span class="badge bg-light text-brand-yellow border border-brand-yellow rounded-pill">Ciclo (21 al 20)</span>
-            </div>
-            <h5 class="text-brand-black fw-bold">Ingresos del Ciclo</h5>
-            <h2 class="fw-bolder" style="color: var(--brand-yellow);">${{ (total_ventas)|cop }}</h2>
-            <p class="text-muted small mb-0"><i class="fa-solid fa-receipt me-1"></i> {{ conteo_ventas }} ventas realizadas</p>
-            <div class="mt-auto pt-3">
-                <a href="{{ url_for('sales_bp.historial') }}" class="btn btn-yellow w-100 rounded-pill"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Ver Historial</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. Tarjeta: Productos en Catálogo (Rosa Pastel / .btn-orange) -->
-    <div class="col-md-3">
-        <div class="card card-custom h-100 p-4">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <i class="fa-solid fa-cubes fs-1" style="color: var(--brand-orange);"></i>
-            </div>
-            <h5 class="text-brand-black fw-bold">Productos en Catálogo</h5>
-            <h2 class="fw-bolder text-brand-black">{{ total_productos }} uds.</h2>
-            <div class="mt-auto pt-4">
-                <a href="/inventory/" class="btn btn-orange w-100 rounded-pill text-brand-black"><i class="fa-solid fa-sliders me-2"></i> Gestionar Inventario</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. Tarjeta: Alertas de Stock (Danger Colors / Bootstrap Nativo) -->
-    <div class="col-md-3">
-        <div class="card card-custom h-100 p-4 border border-danger border-2">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <i class="fa-solid fa-triangle-exclamation fs-1 text-danger"></i>
-            </div>
-            <h5 class="text-brand-black fw-bold">Alertas de Materias Primas</h5>
-            <h2 class="fw-bolder text-danger">{{ productos_bajo_stock }} insumos</h2>
-            <p class="text-muted small">Tienen existencias limitadas (10 o menos unidades).</p>
-            <div class="mt-auto pt-3">
-                <a href="/inventory/" class="btn btn-outline-danger w-100 rounded-pill fw-bold"><i class="fa-solid fa-eye me-2"></i> Revisar Urgencias</a>
-            </div>
-        </div>
-    </div>
-
 </div>
 {% endblock %}

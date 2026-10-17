@@ -1,66 +1,81 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold text-brand-black m-0">Control de Gastos y Costos</h2>
-    <a href="{{ url_for('admin_bp.dashboard') if current_user.rol == 'admin' else url_for('sales_bp.procesar_venta') }}" class="btn btn-outline-secondary rounded-pill px-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-extrabold text-brand-black m-0 font-heading">
+            <i class="fa-solid fa-wallet text-brand-orange me-2"></i>Control de Gastos y Costos
+        </h2>
+        <p class="text-muted small mb-0">Registra y monitorea salidas operacionales, compras e insumos del negocio.</p>
+    </div>
+    <a href="{{ url_for('admin_bp.dashboard') if current_user.rol == 'admin' else url_for('sales_bp.procesar_venta') }}" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm">
         <i class="fa-solid fa-arrow-left me-1"></i> Volver al Menú
     </a>
 </div>
 
 <!-- Tarjetas de Resumen Financiero -->
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="card card-custom h-100 p-4 border-0 shadow-sm" style="border-left: 5px solid var(--brand-yellow) !important;">
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid var(--brand-yellow) !important;">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="text-brand-black fw-bold mb-0">Total Gastos Operativos</h6>
-                <i class="fa-solid fa-cart-shopping fs-4" style="color: var(--brand-yellow);"></i>
+                <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Gastos Operativos</span>
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: rgba(255, 192, 0, 0.15);">
+                    <i class="fa-solid fa-cart-shopping fs-5" style="color: #c98e00;"></i>
+                </div>
             </div>
-            <h3 class="fw-bolder m-0">${{ (total_operativos)|cop }}</h3>
-            <p class="text-muted small mt-2 m-0">Operativos: comida, transportes, aseo.</p>
+            <h3 class="fw-bolder m-0 text-brand-black">${{ (total_operativos)|cop }}</h3>
+            <p class="text-muted small mt-2 mb-0">Alimentación, transportes, aseo y caja menor.</p>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card card-custom h-100 p-4 border-0 shadow-sm" style="border-left: 5px solid var(--brand-orange) !important;">
+    <div class="col-12 col-md-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid var(--brand-orange) !important;">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="text-brand-black fw-bold mb-0">Total Costos Producto</h6>
-                <i class="fa-solid fa-boxes-stacked fs-4" style="color: var(--brand-orange);"></i>
+                <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Costos Producto</span>
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: rgba(255, 122, 0, 0.15);">
+                    <i class="fa-solid fa-boxes-stacked fs-5 text-brand-orange"></i>
+                </div>
             </div>
-            <h3 class="fw-bolder m-0">${{ (total_producto)|cop }}</h3>
-            <p class="text-muted small mt-2 m-0">Insumos y mercancía para vender.</p>
+            <h3 class="fw-bolder m-0 text-brand-black">${{ (total_producto)|cop }}</h3>
+            <p class="text-muted small mt-2 mb-0">Insumos, carnes, panes y materia prima para venta.</p>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card card-custom h-100 p-4 border-0 shadow-sm" style="border-left: 5px solid #6f42c1 !important;">
+    <div class="col-12 col-md-4">
+        <div class="card card-custom h-100 p-4 border-0 position-relative overflow-hidden" style="border-left: 5px solid #7952b3 !important;">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="text-brand-black fw-bold mb-0">Total Costos Indirectos</h6>
-                <i class="fa-solid fa-building-columns fs-4" style="color: #6f42c1;"></i>
+                <span class="text-uppercase fw-bold text-muted small" style="letter-spacing: 0.5px;">Costos Indirectos</span>
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: rgba(121, 82, 179, 0.15);">
+                    <i class="fa-solid fa-building-columns fs-5" style="color: #7952b3;"></i>
+                </div>
             </div>
-            <h3 class="fw-bolder m-0">${{ (total_indirectos)|cop }}</h3>
-            <p class="text-muted small mt-2 m-0">Fijos: arriendo, nómina, servicios.</p>
+            <h3 class="fw-bolder m-0 text-brand-black">${{ (total_indirectos)|cop }}</h3>
+            <p class="text-muted small mt-2 mb-0">Fijos del local: arriendo, nómina, luz, agua, wifi.</p>
         </div>
     </div>
 </div>
 
 <!-- Formulario para Registrar Nuevo Gasto -->
-<div class="card card-custom p-4 mb-5 shadow-sm border-0">
-    <h5 class="text-brand-black fw-bold mb-4"><i class="fa-solid fa-money-bill-transfer text-brand-yellow me-2"></i>Registrar Salida de Dinero</h5>
+<div class="card card-custom p-4 p-md-4 mb-4 border-0 shadow-sm">
+    <div class="d-flex align-items-center mb-3">
+        <div class="rounded-circle bg-brand-yellow d-flex align-items-center justify-content-center me-3" style="width: 38px; height: 38px;">
+            <i class="fa-solid fa-plus text-brand-black"></i>
+        </div>
+        <h5 class="text-brand-black fw-bold m-0 font-heading">Registrar Salida de Dinero</h5>
+    </div>
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label fw-bold text-brand-black">Tipo de Salida</label>
-                <select name="tipo_gasto" class="form-select bg-light border-0" required>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold text-brand-black small mb-1">Tipo de Salida</label>
+                <select name="tipo_gasto" class="form-select bg-light border-0 py-2" required>
                     <option value="" selected disabled>Seleccionar tipo...</option>
                     <option value="Gastos Operacionales">Gastos Operacionales</option>
                     <option value="Costos Producto">Costos Producto</option>
                     <option value="Costos Indirectos">Costos Indirectos</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-bold text-brand-black">Categoría</label>
-                <!-- Usamos datalist para permitir escribir o seleccionar opciones -->
-                <input type="text" name="categoria" list="categoriasComunes" class="form-control bg-light border-0" autocomplete="off" placeholder="Ej: Arriendo, Aseo..." required>
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold text-brand-black small mb-1">Categoría</label>
+                <input type="text" name="categoria" list="categoriasComunes" class="form-control bg-light border-0 py-2" autocomplete="off" placeholder="Ej: Arriendo, Aseo, Insumos..." required>
                 <datalist id="categoriasComunes">
                     <option value="Arriendo">
                     <option value="Servicios Públicos">
@@ -73,36 +88,45 @@
                     <option value="Insumos Varios">
                 </datalist>
             </div>
-            <div class="col-md-6 border-start ps-4">
-                <label class="form-label fw-bold text-brand-black">División de Pagos (Monto y Método)</label>
-                <div id="gastos-lineas-container">
-                    <div class="row g-2 align-items-center mb-2 linea-gasto">
-                        <div class="col-5">
-                            <input type="number" step="1" min="0" name="monto[]" class="form-control bg-light border-0" placeholder="Monto $" required>
-                        </div>
-                        <div class="col-5">
-                            <select name="metodo_pago[]" class="form-select bg-light border-0" required>
-                                <option value="efectivo" selected>Efectivo (Caja)</option>
-                                <option value="nequi">Nequi</option>
-                                <option value="pago administrador">Pago Administrador</option>
-                            </select>
-                        </div>
-                        <div class="col-2 text-end">
-                            <button type="button" class="btn btn-sm btn-outline-primary rounded-circle btn-add-linea"><i class="fa-solid fa-plus"></i></button>
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold text-brand-black small mb-1">Fecha del Gasto</label>
+                <input type="date" name="fecha_gasto" class="form-control bg-light border-0 py-2" value="{{ hoy }}" required>
+            </div>
+
+            <div class="col-12">
+                <div class="p-3 rounded-4 bg-light">
+                    <label class="form-label fw-bold text-brand-black small mb-2 d-flex justify-content-between align-items-center">
+                        <span><i class="fa-solid fa-coins me-1 text-brand-orange"></i> División de Pagos (Monto y Método)</span>
+                        <span class="text-muted fw-normal small">Puedes dividir un gasto en múltiples pagos</span>
+                    </label>
+                    <div id="gastos-lineas-container">
+                        <div class="row g-2 align-items-center mb-2 linea-gasto">
+                            <div class="col-6 col-md-5">
+                                <input type="number" step="1" min="0" name="monto[]" class="form-control border-0 bg-white shadow-sm" placeholder="Monto $" required>
+                            </div>
+                            <div class="col-5 col-md-5">
+                                <select name="metodo_pago[]" class="form-select border-0 bg-white shadow-sm" required>
+                                    <option value="efectivo" selected>💵 Efectivo (Caja)</option>
+                                    <option value="nequi">📲 Nequi</option>
+                                    <option value="pago administrador">🏦 Pago Administrador</option>
+                                </select>
+                            </div>
+                            <div class="col-1 col-md-2 text-end">
+                                <button type="button" class="btn btn-sm btn-yellow rounded-circle btn-add-linea shadow-sm" title="Agregar otra línea"><i class="fa-solid fa-plus"></i></button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold text-brand-black">Fecha</label>
-                <input type="date" name="fecha_gasto" class="form-control bg-light border-0" value="{{ hoy }}" required>
+
+            <div class="col-12 col-md-9">
+                <label class="form-label fw-bold text-brand-black small mb-1">Nota o Descripción</label>
+                <input type="text" name="descripcion" class="form-control bg-light border-0 py-2" placeholder="Breve detalle del gasto (ej: 10 paquetes de salchicha)..." required>
             </div>
-            <div class="col-md-10 mt-3">
-                <label class="form-label fw-bold text-brand-black">Nota o Descripción</label>
-                <input type="text" name="descripcion" class="form-control bg-light border-0" placeholder="Breve detalle del gasto..." required>
-            </div>
-            <div class="col-md-2 mt-3 text-end">
-                <button type="submit" class="btn btn-yellow w-100 rounded-pill fw-bold h-100 py-2"><i class="fa-solid fa-plus me-1"></i> Guardar</button>
+            <div class="col-12 col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-orange w-100 rounded-pill fw-bold py-2 shadow-sm">
+                    <i class="fa-solid fa-check me-1"></i> Guardar Gasto
+                </button>
             </div>
         </div>
     </form>
@@ -110,30 +134,92 @@
 
 <!-- Filtro por Fechas -->
 <div class="card card-custom p-4 mb-4 shadow-sm border-0">
-    <h6 class="fw-bold text-brand-black mb-3"><i class="fa-solid fa-filter me-2 text-brand-orange"></i>Filtrar Historial</h6>
+    <div class="d-flex align-items-center mb-3">
+        <i class="fa-solid fa-filter me-2 text-brand-orange"></i>
+        <h6 class="fw-bold text-brand-black mb-0 font-heading">Filtrar Historial de Gastos</h6>
+    </div>
     <form method="GET" action="{{ url_for('gastos_bp.index') }}" class="row g-3 align-items-end">
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <label class="form-label text-muted small mb-1">Fecha Desde</label>
-            <input type="date" name="fecha_inicio" class="form-control bg-light border-0" value="{{ request.args.get('fecha_inicio', fecha_inicio_default) }}">
+            <input type="date" name="fecha_inicio" class="form-control bg-light border-0 py-2" value="{{ request.args.get('fecha_inicio', fecha_inicio_default) }}">
         </div>
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <label class="form-label text-muted small mb-1">Fecha Hasta</label>
-            <input type="date" name="fecha_fin" class="form-control bg-light border-0" value="{{ request.args.get('fecha_fin', fecha_fin_default) }}">
+            <input type="date" name="fecha_fin" class="form-control bg-light border-0 py-2" value="{{ request.args.get('fecha_fin', fecha_fin_default) }}">
         </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-dark w-100 rounded-pill"><i class="fa-solid fa-magnifying-glass me-1"></i> Buscar</button>
+        <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-dark w-100 rounded-pill py-2 shadow-sm"><i class="fa-solid fa-magnifying-glass me-1"></i> Buscar</button>
         </div>
-        <div class="col-md-2">
-            <a href="{{ url_for('gastos_bp.index') }}" class="btn btn-outline-secondary w-100 rounded-pill"><i class="fa-solid fa-rotate-left me-1"></i> Limpiar</a>
+        <div class="col-6 col-md-2">
+            <a href="{{ url_for('gastos_bp.index') }}" class="btn btn-outline-secondary w-100 rounded-pill py-2"><i class="fa-solid fa-rotate-left me-1"></i> Limpiar</a>
         </div>
     </form>
 </div>
 
-<!-- Tabla Historial -->
-<div class="card card-custom p-0 overflow-hidden shadow-sm border-0">
-    <div class="table-responsive">
+<!-- Vista Adaptativa: Tarjetas Móviles (PWA / Smartphone) y Tabla en Pantallas Grandes -->
+<div class="card card-custom p-0 overflow-hidden shadow-sm border-0 mb-5">
+    <div class="p-3 px-4 border-bottom bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold text-brand-black m-0 font-heading">
+            <i class="fa-solid fa-list-check text-brand-orange me-2"></i>Registros del Período
+        </h6>
+        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ gastos|length }} registrados</span>
+    </div>
+
+    <!-- 1. VISTA MÓVIL (PWA / iPhone / Android): Tarjetas Touch-Friendly -->
+    <div class="d-md-none p-3 bg-light">
+        {% for gasto in gastos %}
+        <div class="card border-0 rounded-4 shadow-sm p-3 mb-3 bg-white">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <span class="badge bg-light text-muted border rounded-pill px-2 py-1 mb-1">
+                        <i class="fa-regular fa-calendar me-1"></i>{{ gasto.fecha_gasto.strftime('%d/%m/%Y') }}
+                    </span>
+                    <h6 class="fw-bold text-brand-black mb-0 font-heading">{{ gasto.categoria }}</h6>
+                </div>
+                <div class="text-end">
+                    <span class="fs-5 fw-extrabold text-brand-black">${{ (gasto.monto)|cop }}</span>
+                </div>
+            </div>
+
+            <p class="text-muted small mb-2">{{ gasto.descripcion or 'Sin notas' }}</p>
+
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                    {% if gasto.metodo_pago == 'efectivo' %}
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">
+                        <i class="fa-solid fa-money-bill-wave me-1"></i> Efectivo
+                    </span>
+                    {% elif gasto.metodo_pago == 'nequi' %}
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-1">
+                        <i class="fa-solid fa-mobile-screen me-1"></i> Nequi
+                    </span>
+                    {% else %}
+                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-2 py-1">
+                        <i class="fa-solid fa-building-columns me-1"></i> {{ gasto.metodo_pago|capitalize }}
+                    </span>
+                    {% endif %}
+                    <small class="text-muted"><i class="fa-solid fa-user me-1"></i>{{ gasto.usuario.nombre }}</small>
+                </div>
+
+                {% if current_user.rol == 'admin' %}
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-none" data-bs-toggle="modal" data-bs-target="#modalEliminarGasto{{ gasto.id }}">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted bg-white rounded-4 p-4">
+            <i class="fa-solid fa-wallet fs-1 mb-3 text-brand-orange opacity-50"></i>
+            <p class="mb-0 fw-semibold">No se han registrado salidas de dinero en este período.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 2. VISTA ESCRITORIO (Table-responsive clásica) -->
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover table-custom mb-0">
-            <thead class="bg-light">
+            <thead>
                 <tr>
                     <th class="ps-4">FECHA</th>
                     <th>REGISTRADO POR</th>
@@ -150,86 +236,42 @@
             <tbody>
                 {% for gasto in gastos %}
                 <tr>
-                    <td class="ps-4 text-muted"><small>{{ gasto.fecha_gasto.strftime('%d/%m/%Y') }}</small></td>
+                    <td class="ps-4 text-muted"><small class="fw-semibold">{{ gasto.fecha_gasto.strftime('%d/%m/%Y') }}</small></td>
                     <td><span class="text-brand-black fw-semibold"><i class="fa-solid fa-user-tie text-muted me-1"></i>{{ gasto.usuario.nombre }}</span></td>
                     <td>
                         {% if gasto.tipo_gasto == 'Gastos Operacionales' %}
                             <span class="badge rounded-pill text-dark" style="background-color: var(--brand-yellow);">{{ gasto.tipo_gasto }}</span>
                         {% elif gasto.tipo_gasto == 'Costos Producto' %}
-                            <span class="badge rounded-pill text-dark" style="background-color: var(--brand-orange);">{{ gasto.tipo_gasto }}</span>
+                            <span class="badge rounded-pill text-white" style="background-color: var(--brand-orange);">{{ gasto.tipo_gasto }}</span>
                         {% else %}
                             <span class="badge rounded-pill text-light bg-dark">{{ gasto.tipo_gasto }}</span>
                         {% endif %}
                     </td>
-                    <td class="fw-bold">{{ gasto.categoria }}</td>
+                    <td class="fw-bold text-brand-black">{{ gasto.categoria }}</td>
                     <td class="text-muted"><small>{{ gasto.descripcion }}</small></td>
                     <td class="text-center">
                         {% if gasto.metodo_pago == 'efectivo' %}
-                        <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="fa-solid fa-money-bill-wave me-1"></i> Efectivo</span>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-money-bill-wave me-1"></i> Efectivo</span>
+                        {% elif gasto.metodo_pago == 'nequi' %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-mobile-screen me-1"></i> Nequi</span>
                         {% else %}
-                        <span class="badge bg-info bg-opacity-10 text-info border border-info"><i class="fa-solid fa-building-columns me-1"></i> {{ gasto.metodo_pago|capitalize }}</span>
+                        <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-building-columns me-1"></i> {{ gasto.metodo_pago|capitalize }}</span>
                         {% endif %}
                     </td>
                     <td class="text-end pe-4 fw-bolder text-brand-black">${{ (gasto.monto)|cop }}</td>
                     {% if current_user.rol == 'admin' %}
                     <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalEliminarGasto{{ gasto.id }}">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalEliminarGasto{{ gasto.id }}" title="Eliminar gasto">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </td>
                     {% endif %}
                 </tr>
-
-                {% if current_user.rol == 'admin' %}
-                <!-- Modal de Confirmación para Eliminar Gasto -->
-                <div class="modal fade" id="modalEliminarGasto{{ gasto.id }}" tabindex="-1" aria-labelledby="modalEliminarGastoLabel{{ gasto.id }}" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
-                            <div class="modal-header bg-danger text-white border-0">
-                                <h5 class="modal-title fw-bold" id="modalEliminarGastoLabel{{ gasto.id }}">
-                                    <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirmar Eliminación
-                                </h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body p-4">
-                                <p class="mb-2">¿Estás seguro de que deseas eliminar este gasto?</p>
-                                <div class="bg-light rounded-3 p-3 mb-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="text-muted small">Categoría</span>
-                                        <span class="fw-bold">{{ gasto.categoria }}</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="text-muted small">Monto</span>
-                                        <span class="fw-bolder text-danger">${{ (gasto.monto)|cop }}</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="text-muted small">Descripción</span>
-                                        <span class="small">{{ gasto.descripcion or '—' }}</span>
-                                    </div>
-                                </div>
-                                <div class="alert alert-warning border-0 rounded-3 mb-0">
-                                    <i class="fa-solid fa-info-circle me-1"></i> Esta acción <strong>no se puede deshacer</strong> y afectará los reportes financieros.
-                                </div>
-                            </div>
-                            <div class="modal-footer border-0 pt-0">
-                                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                                <form action="{{ url_for('gastos_bp.eliminar_gasto', id=gasto.id) }}" method="POST" class="d-inline">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">
-                                        <i class="fa-solid fa-trash-can me-1"></i> Sí, Eliminar
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-
                 {% else %}
                 <tr>
-                    <td colspan="{{ 7 if current_user.rol == 'admin' else 6 }}" class="text-center py-5 text-muted">
-                        <i class="fa-solid fa-wallet fs-2 mb-3 text-brand-yellow opacity-50"></i>
-                        <p class="mb-0">No se han registrado salidas de dinero este mes.</p>
+                    <td colspan="{{ 8 if current_user.rol == 'admin' else 7 }}" class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-wallet fs-2 mb-3 text-brand-orange opacity-50"></i>
+                        <p class="mb-0 fw-semibold">No se han registrado salidas de dinero en este período.</p>
                     </td>
                 </tr>
                 {% endfor %}
@@ -238,34 +280,89 @@
     </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════════════════════════════════ -->
+<!-- Modales de Confirmación para Eliminar Gasto (FUERA DE LA TABLA para compatibilidad PWA e iOS) -->
+<!-- ═══════════════════════════════════════════════════════════════════════════════════ -->
+{% if current_user.rol == 'admin' %}
+    {% for gasto in gastos %}
+    <div class="modal fade" id="modalEliminarGasto{{ gasto.id }}" tabindex="-1" aria-labelledby="modalEliminarGastoLabel{{ gasto.id }}" aria-hidden="true" data-bs-backdrop="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-danger text-white border-0 py-3">
+                    <h5 class="modal-title fw-bold font-heading m-0" id="modalEliminarGastoLabel{{ gasto.id }}">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirmar Eliminación
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-3 text-muted">¿Estás seguro de que deseas eliminar este registro de gasto del sistema?</p>
+                    <div class="bg-light rounded-4 p-3 mb-3 border">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Categoría</span>
+                            <span class="fw-bold text-brand-black">{{ gasto.categoria }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Monto</span>
+                            <span class="fs-5 fw-extrabold text-danger">${{ (gasto.monto)|cop }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Método de Pago</span>
+                            <span class="badge bg-secondary rounded-pill">{{ gasto.metodo_pago|capitalize }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Descripción</span>
+                            <span class="small fw-semibold text-brand-black">{{ gasto.descripcion or '—' }}</span>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning border-0 rounded-3 mb-0 d-flex align-items-start">
+                        <i class="fa-solid fa-circle-info fs-5 me-2 mt-1 flex-shrink-0 text-warning"></i>
+                        <span class="small">Esta acción <strong>no se puede deshacer</strong> y afectará los reportes financieros del ciclo.</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 bg-light d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <form action="{{ url_for('gastos_bp.eliminar_gasto', id=gasto.id) }}" method="POST" class="d-inline m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="fa-solid fa-trash-can me-1"></i> Sí, Eliminar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endif %}
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('gastos-lineas-container');
-    
-    container.addEventListener('click', function(e) {
-        if (e.target.closest('.btn-add-linea')) {
-            const nuevaLinea = document.createElement('div');
-            nuevaLinea.className = 'row g-2 align-items-center mb-2 linea-gasto';
-            nuevaLinea.innerHTML = `
-                <div class="col-5">
-                    <input type="number" step="1" min="0" name="monto[]" class="form-control bg-light border-0" placeholder="Monto $" required>
-                </div>
-                <div class="col-5">
-                    <select name="metodo_pago[]" class="form-select bg-light border-0" required>
-                        <option value="efectivo" selected>Efectivo (Caja)</option>
-                        <option value="nequi">Nequi</option>
-                        <option value="pago administrador">Pago Administrador</option>
-                    </select>
-                </div>
-                <div class="col-2 text-end">
-                    <button type="button" class="btn btn-sm btn-outline-danger rounded-circle btn-remove-linea"><i class="fa-solid fa-minus"></i></button>
-                </div>
-            `;
-            container.appendChild(nuevaLinea);
-        } else if (e.target.closest('.btn-remove-linea')) {
-            e.target.closest('.linea-gasto').remove();
-        }
-    });
+    if (container) {
+        container.addEventListener('click', function(e) {
+            if (e.target.closest('.btn-add-linea')) {
+                const nuevaLinea = document.createElement('div');
+                nuevaLinea.className = 'row g-2 align-items-center mb-2 linea-gasto';
+                nuevaLinea.innerHTML = `
+                    <div class="col-6 col-md-5">
+                        <input type="number" step="1" min="0" name="monto[]" class="form-control border-0 bg-white shadow-sm" placeholder="Monto $" required>
+                    </div>
+                    <div class="col-5 col-md-5">
+                        <select name="metodo_pago[]" class="form-select border-0 bg-white shadow-sm" required>
+                            <option value="efectivo" selected>💵 Efectivo (Caja)</option>
+                            <option value="nequi">📲 Nequi</option>
+                            <option value="pago administrador">🏦 Pago Administrador</option>
+                        </select>
+                    </div>
+                    <div class="col-1 col-md-2 text-end">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle btn-remove-linea shadow-sm" title="Quitar"><i class="fa-solid fa-minus"></i></button>
+                    </div>
+                `;
+                container.appendChild(nuevaLinea);
+            } else if (e.target.closest('.btn-remove-linea')) {
+                e.target.closest('.linea-gasto').remove();
+            }
+        });
+    }
 });
 </script>
 {% endblock %}

@@ -13,48 +13,74 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="EL GOLDY">
 
+    <!-- Google Fonts: Plus Jakarta Sans / Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        /* REGLA DE BRANDING ESTRICTA Y COLORES */
+        /* BRANDING & PALETA DE COLOR PREMIUM EL GOLDY */
         :root {
-            --brand-orange: #FF8C00; /* Naranja Hot Dog */
-            --brand-yellow: #FFC107; /* Amarillo Mostaza */
-            --brand-black: #111111;  /* Negro */
-            --brand-white: #FFFFFF;  /* Blanco */
-            
-            --brand-bg: #F8F9FA;     /* Fondo claro */
+            --brand-orange: #FF7A00;       /* Naranja vibrante El Goldy */
+            --brand-orange-hover: #E66A00;
+            --brand-yellow: #FFC000;       /* Amarillo Mostaza Premium */
+            --brand-yellow-hover: #EBB000;
+            --brand-black: #121316;        /* Negro carbón ultra nítido */
+            --brand-dark-surface: #1E2024; /* Superficie oscura */
+            --brand-white: #FFFFFF;
+            --brand-bg: #F4F6F9;           /* Fondo grisáceo moderno y descansado */
+            --brand-border: #E5E9F0;
+            --brand-shadow: 0 10px 30px rgba(18, 19, 22, 0.06);
+            --brand-shadow-hover: 0 15px 35px rgba(255, 122, 0, 0.15);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
 
         body {
             background-color: var(--brand-bg);
             color: var(--brand-black);
-            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            padding-bottom: calc(1rem + var(--safe-bottom));
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, h4, h5, h6, .navbar-brand, .font-heading {
+            font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: -0.02em;
         }
 
         /* Variables Utilitarias */
-        .bg-brand-yellow { background-color: var(--brand-yellow) !important; color: var(--brand-black); }
-        .bg-brand-orange { background-color: var(--brand-orange) !important; color: var(--brand-black); }
+        .bg-brand-black { background-color: var(--brand-black) !important; color: #fff !important; }
+        .bg-brand-yellow { background-color: var(--brand-yellow) !important; color: var(--brand-black) !important; }
+        .bg-brand-orange { background-color: var(--brand-orange) !important; color: #fff !important; }
         .bg-brand-white { background-color: var(--brand-white) !important; }
         .text-brand-black { color: var(--brand-black) !important; }
         .text-brand-orange { color: var(--brand-orange) !important; }
+        .text-brand-yellow { color: #D48800 !important; }
 
-        /* Navbar E-commerce Vibe */
+        /* Navbar Moderna con Glassmorphism sutil y bordes limpios */
         .navbar-custom {
-            background-color: var(--brand-black);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-            padding: 1rem 0;
-            border-bottom: 4px solid var(--brand-orange);
+            background-color: rgba(18, 19, 22, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            padding: 0.85rem 0;
+            border-bottom: 3px solid var(--brand-orange);
+            position: sticky;
+            top: 0;
+            z-index: 1020;
         }
         
         .navbar-custom .navbar-brand {
             font-weight: 900;
             color: var(--brand-white);
-            font-size: 2rem;
-            letter-spacing: -1px;
+            font-size: 1.65rem;
+            letter-spacing: -0.5px;
             text-transform: uppercase;
         }
         .navbar-custom .navbar-brand span {
@@ -64,161 +90,316 @@
         .navbar-custom .nav-link, .navbar-custom .fa-bars {
             color: var(--brand-white) !important;
             font-weight: 500;
-            transition: opacity 0.2s;
+            transition: all 0.2s ease;
         }
 
         .navbar-custom .nav-link:hover, .navbar-custom .fa-bars:hover {
-            opacity: 0.7;
+            opacity: 0.8;
+            transform: scale(1.05);
         }
 
-        /* Botones Pro */
+        /* Botones Pro con micro-interacciones táctiles */
+        .btn {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            touch-action: manipulation;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+
         .btn-orange {
-            background-color: var(--brand-orange);
-            color: var(--brand-white);
+            background: linear-gradient(135deg, var(--brand-orange) 0%, #FF6200 100%);
+            color: var(--brand-white) !important;
             font-weight: 700;
             border: none;
-            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 14px rgba(255, 122, 0, 0.3);
         }
         .btn-orange:hover {
-            background-color: #E65100;
-            color: var(--brand-white);
+            background: linear-gradient(135deg, #FF6200 0%, #E65100 100%);
+            color: var(--brand-white) !important;
             transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(255, 140, 0, 0.4);
+            box-shadow: 0 8px 20px rgba(255, 122, 0, 0.45);
         }
 
         .btn-yellow {
-            background-color: var(--brand-yellow);
-            color: var(--brand-black);
+            background: linear-gradient(135deg, var(--brand-yellow) 0%, #FFB000 100%);
+            color: var(--brand-black) !important;
             font-weight: 700;
             border: none;
-            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 14px rgba(255, 192, 0, 0.3);
         }
         .btn-yellow:hover {
-            background-color: #FFB300;
-            color: var(--brand-black);
+            background: linear-gradient(135deg, #FFB000 0%, #EAA200 100%);
+            color: var(--brand-black) !important;
             transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(255, 193, 7, 0.4);
+            box-shadow: 0 8px 20px rgba(255, 192, 0, 0.45);
         }
 
-        /* Superficies Claras y Limpias */
+        /* Superficies de Tarjetas Modernas */
         .card-custom {
             background-color: var(--brand-white);
-            border: none;
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            border-radius: 18px;
+            box-shadow: var(--brand-shadow);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        /* Tablas */
+        /* Tablas Pulidas */
         .table-custom {
             background-color: var(--brand-white);
-            border-radius: 12px;
+            border-radius: 14px;
+            overflow: hidden;
         }
         .table-custom thead th {
-            color: var(--brand-black);
-            /* Borde inferior de la tabla ahora en rosa pastel para hacer juego con el navbar */
-            border-bottom: 2px solid var(--brand-orange);
+            background-color: #FAFBFD;
+            color: #606875;
+            border-bottom: 2px solid var(--brand-border);
             text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-            padding: 1.25rem 1rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            padding: 1.1rem 1rem;
         }
         .table-custom tbody td {
-            padding: 1.25rem 1rem;
+            padding: 1.1rem 1rem;
             vertical-align: middle;
+            border-bottom: 1px solid var(--brand-border);
+        }
+        .table-custom tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .table-custom tbody tr:hover {
+            background-color: rgba(255, 122, 0, 0.02);
+        }
+
+        /* Modales Estilizados y Adaptados a PWA/Móvil */
+        .modal {
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            border-radius: 20px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            padding: 1rem 1.5rem 1.25rem;
         }
 
         /* Sidebar Offcanvas Estilos */
+        .offcanvas {
+            border-top-right-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+        .offcanvas-header {
+            padding: 1.25rem 1.5rem;
+        }
         .offcanvas-body .nav-link {
-            transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+            border-radius: 12px !important;
+            margin-bottom: 3px;
         }
         .offcanvas-body .nav-link:hover {
-            background-color: rgba(163, 216, 222, 0.15); /* bg-brand-yellow transparente */
+            background-color: rgba(255, 122, 0, 0.08);
+            color: var(--brand-orange) !important;
             transform: translateX(4px);
             border-left: 3px solid var(--brand-orange) !important;
+        }
+
+        /* Badges estilizados */
+        .badge {
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        /* Formularios Modernos */
+        .form-control, .form-select {
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--brand-orange);
+            box-shadow: 0 0 0 0.2rem rgba(255, 122, 0, 0.2);
+        }
+
+        /* PWA Móvil Fix para evitar toques fantasmas */
+        button, a, input, select {
+            -webkit-tap-highlight-color: transparent;
         }
     </style>
 </head>
 <body>
     <!-- Navbar EL GOLDY -->
-    <nav class="navbar navbar-custom mb-5 position-relative">
-        <div class="container-fluid px-3 d-flex align-items-center">
+    <nav class="navbar navbar-custom mb-4 mb-md-5">
+        <div class="container-fluid px-3 d-flex align-items-center justify-content-between">
             
-            {% if current_user.is_authenticated %}
-            <!-- Botón Hamburguesa (Izquierda) -->
-            <button class="navbar-toggler border-0 shadow-none p-2 me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar">
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="#FFFFFF" viewBox="0 0 16 16">
-                    <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
-                </svg>
-            </button>
-            {% endif %}
-
-            <!-- Brand Logo y Texto (Izquierda) -->
-            <a class="navbar-brand d-flex align-items-center fw-bold m-0" href="{{ url_for('index') }}" style="text-decoration: none;">
-                <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="Logo El Goldy" class="me-3" style="height: 50px; border-radius: 6px; box-shadow: 0 0 10px rgba(255,140,0,0.5);">
-                <span class="text-white fs-3" style="letter-spacing: -1px;">HOT <span style="color: var(--brand-orange);">DOGS</span> <small class="text-white-50 ms-1" style="font-size: 1rem; font-weight: normal; letter-spacing: 0;">El Goldy</small></span>
-            </a>
-
-            {% if current_user.is_authenticated and current_user.rol == 'admin' %}
-                {% if pago_servidor and pago_servidor.estado in ['al_dia', 'pagado'] %}
-                <button type="button" class="btn btn-sm ms-auto rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center" style="background-color: #d1e7dd; color: #0f5132; border: 1.5px solid #111;" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
-                    <i class="fa-solid fa-check-circle me-1"></i> Zenic: Al día
+            <!-- Contenedor Izquierdo: Botón Menú + Marca -->
+            <div class="d-flex align-items-center">
+                {% if current_user.is_authenticated %}
+                <!-- Botón Hamburguesa (Izquierda) -->
+                <button class="navbar-toggler border-0 shadow-none p-1 me-2 me-sm-3 d-flex align-items-center justify-content-center" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Abrir Menú">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="#FFFFFF" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+                    </svg>
                 </button>
                 {% endif %}
+
+                <!-- Brand Logo y Nombre alineados -->
+                <a class="navbar-brand d-inline-flex align-items-center fw-bold m-0 p-0 text-decoration-none" href="{{ url_for('index') }}">
+                    <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="Logo El Goldy" class="me-2 rounded-3 shadow-sm" style="height: 38px; width: 38px; object-fit: cover; border: 1.5px solid rgba(255,122,0,0.6);">
+                    <span class="text-white fs-4 d-flex align-items-center" style="letter-spacing: -0.5px;">
+                        HOT<span style="color: var(--brand-orange);" class="ms-1">DOGS</span>
+                        <small class="text-white-50 ms-2 fw-normal d-none d-sm-inline" style="font-size: 0.82rem; letter-spacing: 0;">El Goldy</small>
+                    </span>
+                </a>
+            </div>
+
+            <!-- Contenedor Derecho: Indicador Compacto de Estado de Servidor Zenic -->
+            {% if current_user.is_authenticated and current_user.rol == 'admin' and pago_servidor %}
+            <div class="ms-auto d-flex align-items-center">
+                {% if pago_servidor.estado in ['al_dia', 'pagado'] %}
+                    <!-- Servidor Al Día (Verde discreto) -->
+                    <button type="button" class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 fw-bold shadow-sm d-flex align-items-center border-0" 
+                            style="background-color: rgba(25, 135, 84, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35) !important;" 
+                            data-bs-toggle="modal" data-bs-target="#modalPagoServidor" title="Servidor Zenic: Al día">
+                        <i class="fa-solid fa-circle-check me-1 fs-6"></i>
+                        <span class="d-none d-sm-inline small">Zenic: Al día</span>
+                        <span class="d-sm-none small">Al día</span>
+                    </button>
+                {% elif pago_servidor.estado == 'preventivo' %}
+                    <!-- Preventivo (Amarillo de alerta suave) -->
+                    <button type="button" class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 fw-bold shadow-sm d-flex align-items-center border-0" 
+                            style="background-color: rgba(255, 193, 7, 0.2); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4) !important;" 
+                            data-bs-toggle="modal" data-bs-target="#modalPagoServidor" title="Mensualidad próxima a vencer">
+                        <i class="fa-solid fa-clock me-1 fs-6"></i>
+                        <span class="d-none d-sm-inline small">Zenic: Vence el 20</span>
+                        <span class="d-sm-none small">Vence 20</span>
+                    </button>
+                {% elif pago_servidor.estado in ['hoy', 'gabela', 'vencido'] %}
+                    <!-- Vencido / Hoy / Gabela (Rojo / Pulsante) -->
+                    <button type="button" class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 fw-bold shadow-sm d-flex align-items-center border-0 animate-pulse" 
+                            style="background-color: rgba(220, 53, 69, 0.25); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5) !important;" 
+                            data-bs-toggle="modal" data-bs-target="#modalPagoServidor" title="Mensualidad de servidor vencida">
+                        <i class="fa-solid fa-triangle-exclamation me-1 fs-6 text-danger"></i>
+                        <span class="d-none d-sm-inline small">Zenic: Vencido</span>
+                        <span class="d-sm-none small">Pagar</span>
+                    </button>
+                {% endif %}
+            </div>
             {% endif %}
+
         </div>
     </nav>
 
     {% if current_user.is_authenticated %}
     <!-- Offcanvas Menú Lateral (Sidebar) -->
-    <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel" style="width: 280px;">
-        <div class="offcanvas-header bg-brand-black border-bottom" style="border-bottom: 3px solid var(--brand-orange) !important;">
-            <h5 class="offcanvas-title fw-bold text-white" id="offcanvasNavbarLabel">
-                <i class="fa-solid fa-user-circle me-2" style="color: var(--brand-orange);"></i>{{ current_user.rol | capitalize }}
-            </h5>
-            <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel" style="width: 300px;">
+        <!-- Encabezado de Perfil del Usuario -->
+        <div class="offcanvas-header bg-brand-black p-3 pb-3" style="border-bottom: 3px solid var(--brand-orange) !important;">
+            <div class="d-flex align-items-center w-100">
+                <!-- Avatar Circular con Iniciales -->
+                <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-3 flex-shrink-0 shadow-sm" style="width: 48px; height: 48px; background: linear-gradient(135deg, var(--brand-orange) 0%, #FF9E33 100%); font-size: 1.2rem; border: 2px solid rgba(255,255,255,0.2);">
+                    {{ current_user.nombre[:1].upper() if current_user.nombre else 'U' }}
+                </div>
+                <!-- Información del Perfil -->
+                <div class="flex-grow-1 overflow-hidden me-2">
+                    <div class="text-white fw-bold text-truncate" style="font-size: 1rem;" title="{{ current_user.nombre }}">
+                        {{ current_user.nombre }}
+                    </div>
+                    <div class="d-flex align-items-center gap-1 mt-1">
+                        {% if current_user.rol == 'admin' %}
+                            <span class="badge rounded-pill px-2 py-1" style="background-color: var(--brand-orange); color: #fff; font-size: 0.72rem;">
+                                <i class="fa-solid fa-shield-halved me-1"></i> Administrador
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill px-2 py-1" style="background-color: var(--brand-yellow); color: var(--brand-black); font-size: 0.72rem;">
+                                <i class="fa-solid fa-cash-register me-1"></i> Cajero / Vendedor
+                            </span>
+                        {% endif %}
+                    </div>
+                    <small class="text-white-50 d-block text-truncate mt-1" style="font-size: 0.75rem;" title="{{ current_user.email }}">
+                        {{ current_user.email }}
+                    </small>
+                </div>
+                <!-- Botón Cerrar -->
+                <button type="button" class="btn-close btn-close-white shadow-none ms-auto" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
         </div>
         <div class="offcanvas-body d-flex flex-column p-0">
             <ul class="navbar-nav w-100 mb-auto px-3 py-3 gap-2">
                 {% if current_user.rol == 'admin' %}
                     <!-- Enlaces Únicos para el Administrador de la Tienda -->
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/admin/dashboard"><i class="fa-solid fa-chart-pie text-muted me-2" style="width:20px; text-align:center;"></i> Dashboard</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/admin/dashboard">
+                            <i class="fa-solid fa-chart-pie me-3 text-brand-orange" style="width:20px; text-align:center;"></i> Dashboard
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/notifications"><i class="fa-solid fa-bell text-brand-orange me-2" style="width:20px; text-align:center;"></i> Notificaciones</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/notifications">
+                            <i class="fa-solid fa-bell me-3" style="color: #ff9800; width:20px; text-align:center;"></i> Notificaciones
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/inventory"><i class="fa-solid fa-box text-muted me-2" style="width:20px; text-align:center;"></i> Inventario Tienda</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/inventory">
+                            <i class="fa-solid fa-box me-3 text-secondary" style="width:20px; text-align:center;"></i> Inventario Tienda
+                        </a>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/nueva"><i class="fa-solid fa-cash-register text-muted me-2" style="width:20px; text-align:center;"></i> Caja Terminal</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/sales/nueva">
+                            <i class="fa-solid fa-cash-register me-3 text-brand-orange" style="width:20px; text-align:center;"></i> Caja Terminal
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/admin/vendedores"><i class="fa-solid fa-users text-muted me-2" style="width:20px; text-align:center;"></i> Personal</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/admin/vendedores">
+                            <i class="fa-solid fa-users me-3 text-primary" style="width:20px; text-align:center;"></i> Personal
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/gastos"><i class="fa-solid fa-money-bill-transfer me-2" style="color: var(--brand-yellow); width:20px; text-align:center;"></i> Gastos</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/gastos">
+                            <i class="fa-solid fa-money-bill-transfer me-3" style="color: #c98e00; width:20px; text-align:center;"></i> Gastos
+                        </a>
                     </li>
 
                     <li class="nav-item mt-2">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold bg-light border" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-brand-yellow me-2" style="width:20px; text-align:center;"></i> Arqueo de Caja</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold bg-light border d-flex align-items-center" href="/arqueo/nuevo">
+                            <i class="fa-solid fa-calculator me-3 text-success" style="width:20px; text-align:center;"></i> Arqueo de Caja
+                        </a>
                     </li>
                 {% elif current_user.rol == 'vendedor' %}
                     <!-- Vistas Estrictamente Operativas (Cajeros) -->
 
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/nueva"><i class="fa-solid fa-cash-register text-brand-orange me-2" style="width:20px; text-align:center;"></i> Módulo de Caja</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/sales/nueva">
+                            <i class="fa-solid fa-cash-register me-3 text-brand-orange" style="width:20px; text-align:center;"></i> Módulo de Caja
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check me-2" style="color: var(--brand-yellow); width:20px; text-align:center;"></i> Ventas del Día</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/sales/ventas_hoy">
+                            <i class="fa-solid fa-list-check me-3" style="color: #c98e00; width:20px; text-align:center;"></i> Ventas del Día
+                        </a>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-success me-2" style="width:20px; text-align:center;"></i> Gastos</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center" href="/gastos">
+                            <i class="fa-solid fa-money-bill-transfer me-3 text-success" style="width:20px; text-align:center;"></i> Gastos
+                        </a>
                     </li>
                     <li class="nav-item mt-2">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold bg-light border" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-brand-yellow me-2" style="width:20px; text-align:center;"></i> Arqueo</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold bg-light border d-flex align-items-center" href="/arqueo/nuevo">
+                            <i class="fa-solid fa-calculator me-3 text-brand-orange" style="width:20px; text-align:center;"></i> Arqueo
+                        </a>
                     </li>
 
                 {% endif %}
@@ -226,8 +407,8 @@
             
             <!-- Interfaz de Desconexión / Fin de Turno al final del sidebar -->
             <div class="px-3 pb-4 mt-auto">
-                <a class="btn btn-outline-danger w-100 rounded-pill fw-bold" href="{{ url_for('auth_bp.logout') }}">
-                    <i class="fa-solid fa-sign-out-alt me-2"></i> Salir del Sistema
+                <a class="btn btn-outline-danger w-100 rounded-pill fw-bold py-2 shadow-sm" href="{{ url_for('auth_bp.logout') }}">
+                    <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> Cerrar Sesión
                 </a>
             </div>
         </div>
