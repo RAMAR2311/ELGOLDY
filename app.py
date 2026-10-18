@@ -79,6 +79,15 @@ def create_app():
     from routes.admin import admin_bp
     app.register_blueprint(admin_bp, url_prefix='/admin')
 
+    # Garantizar creación de tablas pendientes en entornos de producción (Gunicorn)
+    with app.app_context():
+        try:
+            import models
+            db.create_all()
+        except Exception as e:
+            app.logger.warning(f"Aviso al sincronizar tablas con db.create_all(): {e}")
+
+
     @app.context_processor
     def inject_pago_servidor():
         from models import ServerPayment, obtener_hora_bogota
@@ -171,6 +180,10 @@ def create_app():
                 'nequi_num': '3505422186'
             }
         except Exception as e:
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
             app.logger.error(f"Error en inject_pago_servidor: {e}")
             pago_servidor = {
                 'estado': 'al_dia',
@@ -230,13 +243,20 @@ def create_app():
         app.logger.error(f"Error 500 capturado globalmente: {e}", exc_info=True)
         if request.path.startswith('/sales/api/') or request.is_json:
             return jsonify({'error': 'Error interno del servidor. La transacción ha sido cancelada.'}), 500
-        return render_template('errors/500.html', error_msg=str(e) if app.debug else None), 500
+        try:
+            return render_template('errors/500.html', error_msg=str(e) if app.debug else None), 500
+        except Exception as render_err:
+            app.logger.error(f"Error al renderizar 500.html: {render_err}", exc_info=True)
+            return """<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Error - El Goldy</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="bg-light d-flex align-items-center justify-content-center" style="min-height:100vh;"><div class="card p-5 text-center shadow border-0" style="max-width:500px;border-radius:20px;"><h3 class="fw-bold mb-3">Algo salió mal</h3><p class="text-muted">El sistema ha protegido tus datos. Por favor regresa al inicio.</p><a href="/" class="btn btn-warning rounded-pill fw-bold">Volver al Inicio</a></div></body></html>""", 500
 
     @app.errorhandler(404)
     def handle_not_found_error(e):
         if request.path.startswith('/sales/api/') or request.is_json:
             return jsonify({'error': 'Recurso no encontrado.'}), 404
-        return render_template('errors/404.html'), 404
+        try:
+            return render_template('errors/404.html'), 404
+        except Exception:
+            return "404 Not Found", 404
 
     return app
 
