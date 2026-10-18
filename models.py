@@ -69,8 +69,8 @@ class Product(db.Model):
     @property
     def total_stock(self):
         if self.variantes:
-            return sum(v.cantidad_stock for v in self.variantes)
-        return self.cantidad_stock
+            return sum((v.cantidad_stock or 0) for v in self.variantes)
+        return self.cantidad_stock if self.cantidad_stock is not None else 0
 
     @property
     def rango_precios(self):

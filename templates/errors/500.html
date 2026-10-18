@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-8 col-lg-6 text-center">
+        <div class="card card-custom p-5 border-0 shadow-lg">
+            <div class="mb-4">
+                <span class="badge rounded-circle p-4" style="background-color: rgba(255, 122, 0, 0.15); color: var(--brand-orange);">
+                    <i class="fa-solid fa-triangle-exclamation fa-3x"></i>
+                </span>
+            </div>
+            <h2 class="fw-bold text-brand-black mb-2">Algo salió mal</h2>
+            <p class="text-muted mb-4 fs-6">
+                El sistema ha encontrado una anomalía temporal y ha protegido tus datos revirtiendo la transacción actual. No se ha perdido información.
+            </p>
+            {% if error_msg %}
+            <div class="alert alert-light border text-start small mb-4 py-2 px-3 text-secondary text-break font-monospace">
+                <i class="fa-solid fa-circle-info me-1 text-muted"></i> {{ error_msg }}
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold">
+                    <i class="fa-solid fa-arrow-left me-2"></i> Regresar
+                </a>
+                <a href="{{ url_for('index') }}" class="btn btn-orange rounded-pill px-4 py-2 fw-bold">
+                    <i class="fa-solid fa-house me-2"></i> Ir al Inicio
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

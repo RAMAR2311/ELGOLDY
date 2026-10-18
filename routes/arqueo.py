@@ -15,6 +15,17 @@ arqueo_bp = Blueprint('arqueo_bp', __name__)
 def obtener_hora_bogota():
     return datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
 
+def safe_decimal(val, default='0.0'):
+    if val is None:
+        return Decimal(default)
+    cleaned = str(val).strip().replace('$', '').replace(' ', '').replace(',', '')
+    if not cleaned:
+        return Decimal(default)
+    try:
+        return Decimal(cleaned)
+    except Exception:
+        return Decimal(default)
+
 @arqueo_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
 def nuevo():
@@ -36,8 +47,8 @@ def nuevo():
     # Obtener stock de insumos clave (Pan y Salchicha)
     producto_pan = Product.query.filter(Product.nombre.ilike('%pan%')).first()
     producto_salchicha = Product.query.filter(Product.nombre.ilike('%salchicha%')).first()
-    stock_pan = producto_pan.total_stock if producto_pan else 0
-    stock_salchicha = producto_salchicha.total_stock if producto_salchicha else 0
+    stock_pan = producto_pan.total_stock if (producto_pan and producto_pan.total_stock is not None) else 0
+    stock_salchicha = producto_salchicha.total_stock if (producto_salchicha and producto_salchicha.total_stock is not None) else 0
 
     # Calcular gastos automáticos del día
     gastos_automaticos = ArqueoService.calcular_gastos_automaticos(fecha_seleccionada)
@@ -52,31 +63,31 @@ def nuevo():
     base_sugerida = ArqueoService.obtener_base_sugerida(fecha_seleccionada)
 
     if request.method == 'POST':
-        # Validación inicial
-        if ArqueoCaja.query.filter_by(fecha_arqueo=fecha_seleccionada).first():
-            flash('Ya existe un arqueo cerrado para esta fecha. No se puede duplicar.', 'warning')
-            return redirect(url_for('arqueo_bp.reporte', fecha_inicio=fecha_str, fecha_fin=fecha_str))
-
-        base_inicial = Decimal(request.form.get('base_inicial', '0.0'))
-        retiro_grueso = Decimal(request.form.get('retiro_grueso', '0.0'))
-        
-        # Recalcular gastos automáticos por seguridad en el backend
-        gastos_del_dia = ArqueoService.calcular_gastos_automaticos(fecha_seleccionada)
-        
-        observaciones_gastos = request.form.get('observaciones_gastos', '').strip()
-
-        nuevo_arqueo = ArqueoCaja(
-            vendedor_id=current_user.id,
-            fecha_arqueo=fecha_seleccionada,
-            base_inicial=base_inicial,
-            gastos_del_dia=gastos_del_dia,
-            retiro_grueso=retiro_grueso,
-            observaciones_gastos=observaciones_gastos,
-            total_efectivo_sistema=total_efectivo,
-            total_transferencia_sistema=total_transferencia
-        )
-
         try:
+            # Validación inicial
+            if ArqueoCaja.query.filter_by(fecha_arqueo=fecha_seleccionada).first():
+                flash('Ya existe un arqueo cerrado para esta fecha. No se puede duplicar.', 'warning')
+                return redirect(url_for('arqueo_bp.reporte', fecha_inicio=fecha_str, fecha_fin=fecha_str))
+
+            base_inicial = safe_decimal(request.form.get('base_inicial', '0.0'))
+            retiro_grueso = safe_decimal(request.form.get('retiro_grueso', '0.0'))
+            
+            # Recalcular gastos automáticos por seguridad en el backend
+            gastos_del_dia = ArqueoService.calcular_gastos_automaticos(fecha_seleccionada)
+            
+            observaciones_gastos = (request.form.get('observaciones_gastos') or '').strip()
+
+            nuevo_arqueo = ArqueoCaja(
+                vendedor_id=current_user.id,
+                fecha_arqueo=fecha_seleccionada,
+                base_inicial=base_inicial,
+                gastos_del_dia=gastos_del_dia,
+                retiro_grueso=retiro_grueso,
+                observaciones_gastos=observaciones_gastos,
+                total_efectivo_sistema=total_efectivo,
+                total_transferencia_sistema=total_transferencia
+            )
+
             db.session.add(nuevo_arqueo)
             db.session.commit()
 
@@ -85,21 +96,28 @@ def nuevo():
             mensaje = f'Se generó el cierre de caja del día "{fecha_str}" revisalo desde tu app.'
             titulo = 'Cierre de Caja'
             
-            nueva_notificacion = Notification(
-                tipo='arqueo',
-                titulo=titulo,
-                mensaje=mensaje
-            )
-            db.session.add(nueva_notificacion)
-            db.session.commit()
+            try:
+                nueva_notificacion = Notification(
+                    tipo='arqueo',
+                    titulo=titulo,
+                    mensaje=mensaje
+                )
+                db.session.add(nueva_notificacion)
+                db.session.commit()
+            except Exception as notif_err:
+                db.session.rollback()
+                current_app.logger.warning(f"No se pudo guardar la notificación en BD: {notif_err}")
             
             for admin_user in admins:
-                send_push_notification(
-                    user_id=admin_user.id,
-                    title=titulo,
-                    body=mensaje,
-                    url='/arqueo/reporte'
-                )
+                try:
+                    send_push_notification(
+                        user_id=admin_user.id,
+                        title=titulo,
+                        body=mensaje,
+                        url='/arqueo/reporte'
+                    )
+                except Exception as push_err:
+                    current_app.logger.warning(f"Error enviando push notification a admin {admin_user.id}: {push_err}")
 
             flash('Arqueo de caja guardado exitosamente.', 'success')
             return redirect(url_for('arqueo_bp.reporte', fecha_inicio=fecha_str, fecha_fin=fecha_str))

@@ -9,6 +9,28 @@ from io import BytesIO
 
 inventory_bp = Blueprint('inventory_bp', __name__)
 
+def safe_float(val, default=0.0):
+    if val is None:
+        return default
+    cleaned = str(val).strip().replace('$', '').replace(' ', '').replace(',', '')
+    if not cleaned:
+        return default
+    try:
+        return float(cleaned)
+    except (ValueError, TypeError):
+        return default
+
+def safe_int(val, default=0):
+    if val is None:
+        return default
+    cleaned = str(val).strip().replace('$', '').replace(' ', '').replace(',', '')
+    if not cleaned:
+        return default
+    try:
+        return int(float(cleaned))
+    except (ValueError, TypeError):
+        return default
+
 @inventory_bp.route('/', methods=['GET'])
 @login_required
 @admin_or_bodega_required
@@ -82,19 +104,24 @@ def nuevo():
         v_sugs = request.form.getlist('v_sug[]')
 
         # Si hay variantes, el stock base del producto maestro se ignora o se pone en 0
-        stock_base = 0 if v_nombres else int(request.form.get('cantidad_stock', 0))
+        stock_base = 0 if v_nombres else safe_int(request.form.get('cantidad_stock'), 0)
 
         cat_id = request.form.get('categoria_id')
+        categoria_id_val = safe_int(cat_id, None) if cat_id and str(cat_id).strip() else None
+
+        sku_val = (request.form.get('sku') or '').strip()
+        nombre_val = (request.form.get('nombre') or '').strip()
+        tipo_producto_val = request.form.get('tipo_producto', 'producto_final')
 
         nuevo_prod = Product(
-            sku=request.form.get('sku').strip(),
-            nombre=request.form.get('nombre').strip(),
-            tipo_producto=request.form.get('tipo_producto', 'producto_final'),
-            categoria_id=int(cat_id) if cat_id else None,
+            sku=sku_val,
+            nombre=nombre_val,
+            tipo_producto=tipo_producto_val,
+            categoria_id=categoria_id_val,
             cantidad_stock=stock_base,
-            precio_costo=float(request.form.get('precio_costo', 0.0)),
-            precio_minimo=float(request.form.get('precio_minimo', 0.0)),
-            precio_sugerido=float(request.form.get('precio_sugerido', 0.0)),
+            precio_costo=safe_float(request.form.get('precio_costo'), 0.0),
+            precio_minimo=safe_float(request.form.get('precio_minimo'), 0.0),
+            precio_sugerido=safe_float(request.form.get('precio_sugerido'), 0.0),
             imagen=imagen_filename,
             observacion=request.form.get('observacion')
         )
@@ -109,10 +136,10 @@ def nuevo():
                 nueva_v = ProductVariant(
                     product_id=nuevo_prod.id,
                     nombre_variante=v_nombres[i],
-                    cantidad_stock=int(v_stocks[i] or 0),
-                    precio_costo=float(v_costos[i]) if v_costos[i] else nuevo_prod.precio_costo,
-                    precio_minimo=float(v_mins[i]) if v_mins[i] else nuevo_prod.precio_minimo,
-                    precio_sugerido=float(v_sugs[i]) if v_sugs[i] else nuevo_prod.precio_sugerido
+                    cantidad_stock=safe_int(v_stocks[i] if i < len(v_stocks) else 0, 0),
+                    precio_costo=safe_float(v_costos[i], float(nuevo_prod.precio_costo or 0)) if (i < len(v_costos) and v_costos[i]) else float(nuevo_prod.precio_costo or 0),
+                    precio_minimo=safe_float(v_mins[i], float(nuevo_prod.precio_minimo or 0)) if (i < len(v_mins) and v_mins[i]) else float(nuevo_prod.precio_minimo or 0),
+                    precio_sugerido=safe_float(v_sugs[i], float(nuevo_prod.precio_sugerido or 0)) if (i < len(v_sugs) and v_sugs[i]) else float(nuevo_prod.precio_sugerido or 0)
                 )
                 db.session.add(nueva_v)
 
@@ -161,81 +188,81 @@ def editar_producto(id):
     producto = Product.query.get_or_404(id)
     
     if request.method == 'POST':
-        stock_total_anterior = producto.total_stock
-        
-        # Actualizar Imagen si se sube una nueva
-        if 'imagen' in request.files:
-            file = request.files['imagen']
-            if file and file.filename != '':
-                filename = secure_filename(file.filename)
-                file.save(os.path.join(current_app.config['UPLOAD_FOLDER'], filename))
-                producto.imagen = filename
-                
-        # Datos básicos
-        cat_id = request.form.get('categoria_id')
-        producto.sku = request.form.get('sku').strip()
-        producto.nombre = request.form.get('nombre').strip()
-        producto.tipo_producto = request.form.get('tipo_producto', 'producto_final')
-        producto.categoria_id = int(cat_id) if cat_id else None
-        producto.precio_costo = float(request.form.get('precio_costo', 0.0))
-        producto.precio_minimo = float(request.form.get('precio_minimo', 0.0))
-        producto.precio_sugerido = float(request.form.get('precio_sugerido', 0.0))
-        producto.observacion = request.form.get('observacion')
-        
-        # Sincronización de Variantes
-        v_ids = request.form.getlist('variant_id[]')
-        v_nombres = request.form.getlist('v_nombre[]')
-        v_stocks = request.form.getlist('v_stock[]')
-        v_costos = request.form.getlist('v_costo[]')
-        v_mins = request.form.getlist('v_min[]')
-        v_sugs = request.form.getlist('v_sug[]')
-
-        ids_en_formulario = [int(vid) for vid in v_ids if vid]
-        
-        # 1. Eliminar las que ya no están en el formulario
-        for v_existente in producto.variantes[:]:
-            if v_existente.id not in ids_en_formulario:
-                db.session.delete(v_existente)
-        
-        # 2. Actualizar o crear
-        if not v_nombres:
-            # Si no hay variantes, el stock es el base
-            producto.cantidad_stock = int(request.form.get('cantidad_stock', 0))
-        else:
-            # Si hay variantes, el stock base es 0
-            producto.cantidad_stock = 0
-            for i in range(len(v_nombres)):
-                nombre_v = v_nombres[i]
-                if not nombre_v: continue
-                
-                vid = v_ids[i] if i < len(v_ids) else None
-                stock_v = int(v_stocks[i] or 0)
-                costo_v = float(v_costos[i]) if v_costos[i] else producto.precio_costo
-                min_v = float(v_mins[i]) if v_mins[i] else producto.precio_minimo
-                sug_v = float(v_sugs[i]) if v_sugs[i] else producto.precio_sugerido
-
-                if vid:
-                    # Actualizar existente
-                    v_obj = ProductVariant.query.get(int(vid))
-                    if v_obj:
-                        v_obj.nombre_variante = nombre_v
-                        v_obj.cantidad_stock = stock_v
-                        v_obj.precio_costo = costo_v
-                        v_obj.precio_minimo = min_v
-                        v_obj.precio_sugerido = sug_v
-                else:
-                    # Crear nueva
-                    nueva_v = ProductVariant(
-                        product_id=producto.id,
-                        nombre_variante=nombre_v,
-                        cantidad_stock=stock_v,
-                        precio_costo=costo_v,
-                        precio_minimo=min_v,
-                        precio_sugerido=sug_v
-                    )
-                    db.session.add(nueva_v)
-
         try:
+            stock_total_anterior = producto.total_stock
+            
+            # Actualizar Imagen si se sube una nueva
+            if 'imagen' in request.files:
+                file = request.files['imagen']
+                if file and file.filename != '':
+                    filename = secure_filename(file.filename)
+                    file.save(os.path.join(current_app.config['UPLOAD_FOLDER'], filename))
+                    producto.imagen = filename
+                    
+            # Datos básicos
+            cat_id = request.form.get('categoria_id')
+            producto.sku = (request.form.get('sku') or '').strip()
+            producto.nombre = (request.form.get('nombre') or '').strip()
+            producto.tipo_producto = request.form.get('tipo_producto', 'producto_final')
+            producto.categoria_id = safe_int(cat_id, None) if cat_id and str(cat_id).strip() else None
+            producto.precio_costo = safe_float(request.form.get('precio_costo'), 0.0)
+            producto.precio_minimo = safe_float(request.form.get('precio_minimo'), 0.0)
+            producto.precio_sugerido = safe_float(request.form.get('precio_sugerido'), 0.0)
+            producto.observacion = request.form.get('observacion')
+            
+            # Sincronización de Variantes
+            v_ids = request.form.getlist('variant_id[]')
+            v_nombres = request.form.getlist('v_nombre[]')
+            v_stocks = request.form.getlist('v_stock[]')
+            v_costos = request.form.getlist('v_costo[]')
+            v_mins = request.form.getlist('v_min[]')
+            v_sugs = request.form.getlist('v_sug[]')
+
+            ids_en_formulario = [safe_int(vid) for vid in v_ids if vid and str(vid).strip()]
+            
+            # 1. Eliminar las que ya no están en el formulario
+            for v_existente in producto.variantes[:]:
+                if v_existente.id not in ids_en_formulario:
+                    db.session.delete(v_existente)
+            
+            # 2. Actualizar o crear
+            if not v_nombres:
+                # Si no hay variantes, el stock es el base
+                producto.cantidad_stock = safe_int(request.form.get('cantidad_stock'), 0)
+            else:
+                # Si hay variantes, el stock base es 0
+                producto.cantidad_stock = 0
+                for i in range(len(v_nombres)):
+                    nombre_v = v_nombres[i]
+                    if not nombre_v: continue
+                    
+                    vid = v_ids[i] if i < len(v_ids) else None
+                    stock_v = safe_int(v_stocks[i] if i < len(v_stocks) else 0, 0)
+                    costo_v = safe_float(v_costos[i], float(producto.precio_costo or 0)) if (i < len(v_costos) and v_costos[i]) else float(producto.precio_costo or 0)
+                    min_v = safe_float(v_mins[i], float(producto.precio_minimo or 0)) if (i < len(v_mins) and v_mins[i]) else float(producto.precio_minimo or 0)
+                    sug_v = safe_float(v_sugs[i], float(producto.precio_sugerido or 0)) if (i < len(v_sugs) and v_sugs[i]) else float(producto.precio_sugerido or 0)
+
+                    if vid and str(vid).strip():
+                        # Actualizar existente
+                        v_obj = ProductVariant.query.get(safe_int(vid))
+                        if v_obj:
+                            v_obj.nombre_variante = nombre_v
+                            v_obj.cantidad_stock = stock_v
+                            v_obj.precio_costo = costo_v
+                            v_obj.precio_minimo = min_v
+                            v_obj.precio_sugerido = sug_v
+                    else:
+                        # Crear nueva
+                        nueva_v = ProductVariant(
+                            product_id=producto.id,
+                            nombre_variante=nombre_v,
+                            cantidad_stock=stock_v,
+                            precio_costo=costo_v,
+                            precio_minimo=min_v,
+                            precio_sugerido=sug_v
+                        )
+                        db.session.add(nueva_v)
+
             db.session.commit()
             
             # Sincronización de Recetas
@@ -247,11 +274,11 @@ def editar_producto(id):
                 r_insumos = request.form.getlist('receta_insumo_id[]')
                 r_cants = request.form.getlist('receta_cantidad[]')
                 for i in range(len(r_insumos)):
-                    if r_insumos[i]:
+                    if r_insumos[i] and str(r_insumos[i]).strip():
                         receta = Receta(
                             producto_final_id=producto.id,
-                            insumo_id=int(r_insumos[i]),
-                            cantidad_requerida=float(r_cants[i] or 1.0)
+                            insumo_id=safe_int(r_insumos[i]),
+                            cantidad_requerida=safe_float(r_cants[i] if i < len(r_cants) else 1.0, 1.0)
                         )
                         db.session.add(receta)
                 db.session.commit()
@@ -273,7 +300,8 @@ def editar_producto(id):
             return redirect(url_for('inventory_bp.index'))
         except Exception as e:
             db.session.rollback()
-            flash(f'Error en la base de datos: {str(e)}', 'danger')
+            current_app.logger.error(f"Error crítico al guardar producto {id}: {e}", exc_info=True)
+            flash(f'Error al intentar guardar el producto: {str(e)}', 'danger')
 
     from models import Categoria
     categorias = Categoria.query.all()
@@ -362,8 +390,8 @@ def eliminar_producto(id):
 @admin_or_bodega_required
 def agregar_variante(id):
     producto = Product.query.get_or_404(id)
-    nombre_variante = request.form.get('nombre_variante')
-    cantidad_stock = int(request.form.get('cantidad_stock', 0))
+    nombre_variante = (request.form.get('nombre_variante') or '').strip()
+    cantidad_stock = safe_int(request.form.get('cantidad_stock'), 0)
     
     precio_costo_req = request.form.get('precio_costo')
     precio_minimo_req = request.form.get('precio_minimo')
@@ -377,17 +405,17 @@ def agregar_variante(id):
         product_id=producto.id,
         nombre_variante=nombre_variante,
         cantidad_stock=cantidad_stock,
-        precio_costo=float(precio_costo_req) if precio_costo_req else producto.precio_costo,
-        precio_minimo=float(precio_minimo_req) if precio_minimo_req else producto.precio_minimo,
-        precio_sugerido=float(precio_sugerido_req) if precio_sugerido_req else producto.precio_sugerido
+        precio_costo=safe_float(precio_costo_req, float(producto.precio_costo or 0)) if precio_costo_req and str(precio_costo_req).strip() else producto.precio_costo,
+        precio_minimo=safe_float(precio_minimo_req, float(producto.precio_minimo or 0)) if precio_minimo_req and str(precio_minimo_req).strip() else producto.precio_minimo,
+        precio_sugerido=safe_float(precio_sugerido_req, float(producto.precio_sugerido or 0)) if precio_sugerido_req and str(precio_sugerido_req).strip() else producto.precio_sugerido
     )
     try:
         db.session.add(nueva_variante)
-        # Opcionalmente descontar o trackear en Kardex? La instrucción solo dice: "crea la ruta para añadir la subcategoría"
         db.session.commit()
         flash(f'Variante "{nombre_variante}" agregada con éxito.', 'success')
     except Exception as e:
         db.session.rollback()
+        current_app.logger.error(f"Error al agregar variante a producto {id}: {e}", exc_info=True)
         flash('Error al agregar la variante.', 'danger')
 
     return redirect(url_for('inventory_bp.index'))
@@ -398,22 +426,31 @@ def agregar_variante(id):
 def editar_variante(id):
     variante = ProductVariant.query.get_or_404(id)
     
-    variante.nombre_variante = request.form.get('nombre_variante')
-    variante.cantidad_stock = int(request.form.get('cantidad_stock', variante.cantidad_stock))
+    nombre_v = request.form.get('nombre_variante')
+    if nombre_v and nombre_v.strip():
+        variante.nombre_variante = nombre_v.strip()
+        
+    stock_req = request.form.get('cantidad_stock')
+    if stock_req is not None and str(stock_req).strip() != '':
+        variante.cantidad_stock = safe_int(stock_req, variante.cantidad_stock or 0)
     
     precio_costo_req = request.form.get('precio_costo')
     precio_minimo_req = request.form.get('precio_minimo')
     precio_sugerido_req = request.form.get('precio_sugerido')
     
-    if precio_costo_req: variante.precio_costo = float(precio_costo_req)
-    if precio_minimo_req: variante.precio_minimo = float(precio_minimo_req)
-    if precio_sugerido_req: variante.precio_sugerido = float(precio_sugerido_req)
+    if precio_costo_req is not None and str(precio_costo_req).strip() != '':
+        variante.precio_costo = safe_float(precio_costo_req, float(variante.precio_costo or 0))
+    if precio_minimo_req is not None and str(precio_minimo_req).strip() != '':
+        variante.precio_minimo = safe_float(precio_minimo_req, float(variante.precio_minimo or 0))
+    if precio_sugerido_req is not None and str(precio_sugerido_req).strip() != '':
+        variante.precio_sugerido = safe_float(precio_sugerido_req, float(variante.precio_sugerido or 0))
     
     try:
         db.session.commit()
         flash('Variante editada con éxito.', 'success')
     except Exception as e:
         db.session.rollback()
+        current_app.logger.error(f"Error al editar variante {id}: {e}", exc_info=True)
         flash('Error al editar la variante.', 'danger')
         
     return redirect(url_for('inventory_bp.index'))

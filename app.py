@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 # Cargar variables de entorno desde el archivo .env
 load_dotenv()
 
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, url_for, render_template, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
@@ -220,6 +220,23 @@ def create_app():
         response.headers['Content-Type'] = 'application/javascript'
         response.headers['Cache-Control'] = 'no-cache'
         return response
+
+    @app.errorhandler(500)
+    def handle_internal_server_error(e):
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        app.logger.error(f"Error 500 capturado globalmente: {e}", exc_info=True)
+        if request.path.startswith('/sales/api/') or request.is_json:
+            return jsonify({'error': 'Error interno del servidor. La transacción ha sido cancelada.'}), 500
+        return render_template('errors/500.html', error_msg=str(e) if app.debug else None), 500
+
+    @app.errorhandler(404)
+    def handle_not_found_error(e):
+        if request.path.startswith('/sales/api/') or request.is_json:
+            return jsonify({'error': 'Recurso no encontrado.'}), 404
+        return render_template('errors/404.html'), 404
 
     return app
 

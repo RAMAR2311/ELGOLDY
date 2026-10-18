@@ -377,7 +377,7 @@
                             <i class="fa-solid fa-calculator me-3 text-success" style="width:20px; text-align:center;"></i> Arqueo de Caja
                         </a>
                     </li>
-                {% elif current_user.rol == 'vendedor' %}
+                {% elif current_user.rol in ['vendedor', 'cajero', 'empleado'] or current_user.rol != 'admin' %}
                     <!-- Vistas Estrictamente Operativas (Cajeros) -->
 
                     <li class="nav-item">

@@ -134,13 +134,13 @@ def balance_financiero():
     for v in ventas_query:
         if v.pagos:
             for pago in v.pagos:
-                monto = float(pago.monto)
+                monto = float(pago.monto or 0.0)
                 if pago.metodo_pago == 'efectivo':
                     ventas_efectivo += monto
                 else:
                     ventas_transferencia += monto
         else:
-            monto = float(v.monto_total)
+            monto = float(v.monto_total or 0.0)
             if v.metodo_pago == 'efectivo':
                 ventas_efectivo += monto
             elif v.metodo_pago in ['transferencia', 'nequi', 'bancolombia', 'daviplata']:
@@ -164,18 +164,19 @@ def balance_financiero():
     
     for d in detalles_query:
         # Detectar Cortesía
-        if float(d.precio_venta_final) == 0.0:
-            cantidades['cortesias'] += d.cantidad_vendida
+        if float(d.precio_venta_final or 0.0) == 0.0:
+            cantidades['cortesias'] += (d.cantidad_vendida or 0)
         else:
-            nombre_prod = d.producto.nombre.lower() if d.producto else (d.nombre_manual.lower() if d.nombre_manual else '')
+            nombre_prod = d.producto.nombre.lower() if (d.producto and d.producto.nombre) else (d.nombre_manual.lower() if d.nombre_manual else '')
+            cant_v = d.cantidad_vendida or 0
             if 'sencillo' in nombre_prod or 'solo' in nombre_prod or ('perro' in nombre_prod and 'combo' not in nombre_prod) or ('hot dog' in nombre_prod and 'combo' not in nombre_prod):
-                cantidades['perros_solos'] += d.cantidad_vendida
+                cantidades['perros_solos'] += cant_v
             elif 'combo' in nombre_prod:
-                cantidades['perros_combo'] += d.cantidad_vendida
+                cantidades['perros_combo'] += cant_v
             elif 'peque' in nombre_prod or 'personal' in nombre_prod or 'mini' in nombre_prod:
-                cantidades['gaseosas_pequenas'] += d.cantidad_vendida
+                cantidades['gaseosas_pequenas'] += cant_v
             elif 'grande' in nombre_prod or 'litro' in nombre_prod or 'mega' in nombre_prod:
-                cantidades['gaseosas_grandes'] += d.cantidad_vendida
+                cantidades['gaseosas_grandes'] += cant_v
 
     cantidades['total_perros_grueso'] = cantidades['perros_solos'] + cantidades['perros_combo'] + cantidades['cortesias']
     cantidades['total_gaseosas_pequenas_reales'] = cantidades['gaseosas_pequenas'] + cantidades['perros_combo']
@@ -187,9 +188,9 @@ def balance_financiero():
     lista_costos_producto = [g for g in gastos_query if g.tipo_gasto == 'Costos Producto']
     lista_gastos_operacionales = [g for g in gastos_query if g.tipo_gasto == 'Gastos Operacionales']
     
-    costos_indirectos = sum(g.monto for g in lista_costos_indirectos)
-    costos_producto = sum(g.monto for g in lista_costos_producto)
-    gastos_operacionales = sum(g.monto for g in lista_gastos_operacionales)
+    costos_indirectos = sum((g.monto or 0) for g in lista_costos_indirectos)
+    costos_producto = sum((g.monto or 0) for g in lista_costos_producto)
+    gastos_operacionales = sum((g.monto or 0) for g in lista_gastos_operacionales)
     
     total_salidas = float(costos_indirectos) + float(costos_producto) + float(gastos_operacionales)
     balance_neto = float(total_ingresos) - total_salidas

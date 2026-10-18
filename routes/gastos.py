@@ -41,8 +41,14 @@ def index():
             fecha_obj = obtener_hora_bogota()
 
         try:
+            registrados = 0
             for monto, metodo in zip(montos, metodos_pago):
-                valor_float = float(monto)
+                if not monto:
+                    continue
+                try:
+                    valor_float = float(str(monto).replace(',', '.'))
+                except (ValueError, TypeError):
+                    continue
                 if valor_float > 0:
                     nuevo_gasto = Expense(
                         usuario_id=current_user.id,
@@ -54,8 +60,12 @@ def index():
                         fecha_gasto=fecha_obj
                     )
                     db.session.add(nuevo_gasto)
-            db.session.commit()
-            flash('Gasto registrado exitosamente.', 'success')
+                    registrados += 1
+            if registrados > 0:
+                db.session.commit()
+                flash('Gasto registrado exitosamente.', 'success')
+            else:
+                flash('Debes ingresar al menos un monto válido mayor a 0.', 'warning')
         except Exception as e:
             db.session.rollback()
             flash('Error al intentar registrar el gasto en la base de datos.', 'danger')

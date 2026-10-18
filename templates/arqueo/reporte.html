@@ -95,18 +95,18 @@
                         {% for arqueo in arqueos %}
                         <tr>
                             <td class="text-center text-secondary">{{ arqueo.fecha_arqueo }}</td>
-                            <td class="text-truncate" style="max-width:120px;" title="{{ arqueo.cajero.nombre }}">{{ arqueo.cajero.nombre }}</td>
-                            <td class="text-end text-primary fw-bold">${{ (arqueo.base_inicial)|cop }}</td>
-                            <td class="text-end text-dark fw-bolder bg-light border-start border-end">${{ (arqueo.total_efectivo_sistema + arqueo.total_transferencia_sistema)|cop }}</td>
-                            <td class="text-end text-success fw-bold">${{ (arqueo.total_efectivo_sistema)|cop }}</td>
-                            <td class="text-end text-info fw-bold">${{ (arqueo.total_transferencia_sistema)|cop }}</td>
+                            <td class="text-truncate" style="max-width:120px;" title="{{ arqueo.cajero.nombre if arqueo.cajero else 'Usuario' }}">{{ arqueo.cajero.nombre if arqueo.cajero else 'Usuario' }}</td>
+                            <td class="text-end text-primary fw-bold">${{ (arqueo.base_inicial or 0)|cop }}</td>
+                            <td class="text-end text-dark fw-bolder bg-light border-start border-end">${{ ((arqueo.total_efectivo_sistema or 0) + (arqueo.total_transferencia_sistema or 0))|cop }}</td>
+                            <td class="text-end text-success fw-bold">${{ (arqueo.total_efectivo_sistema or 0)|cop }}</td>
+                            <td class="text-end text-info fw-bold">${{ (arqueo.total_transferencia_sistema or 0)|cop }}</td>
                             
-                            <td class="text-end {% if arqueo.gastos_del_dia > 0 %}text-danger{% else %}text-muted{% endif %} fw-bold">
-                                ${{ (arqueo.gastos_del_dia)|cop }}
+                            <td class="text-end {% if (arqueo.gastos_del_dia or 0) > 0 %}text-danger{% else %}text-muted{% endif %} fw-bold">
+                                ${{ (arqueo.gastos_del_dia or 0)|cop }}
                             </td>
                             
-                            <td class="text-end {% if arqueo.retiro_grueso > 0 %}fw-bold{% else %}text-muted{% endif %}" {% if arqueo.retiro_grueso > 0 %}style="color: #d97706;"{% endif %}>
-                                ${{ (arqueo.retiro_grueso)|cop }}
+                            <td class="text-end {% if (arqueo.retiro_grueso or 0) > 0 %}fw-bold{% else %}text-muted{% endif %}" {% if (arqueo.retiro_grueso or 0) > 0 %}style="color: #d97706;"{% endif %}>
+                                ${{ (arqueo.retiro_grueso or 0)|cop }}
                             </td>
                             
                             <td class="text-muted fst-italic" style="font-size: 0.8rem;">
@@ -180,12 +180,12 @@
                                 <ul class="mb-0 ps-3" style="font-size: 0.85rem;">
                                     {% for detalle in v.detalles %}
                                     <li>
-                                        <strong>{{ detalle.cantidad_vendida }}x</strong> 
+                                        <strong>{{ detalle.cantidad_vendida or 0 }}x</strong> 
                                         {% if detalle.nombre_manual %}
                                             {{ detalle.nombre_manual }} <span class="badge bg-primary bg-opacity-10 text-primary border rounded-pill px-1" style="font-size: 0.65rem;">Externo</span>
                                         {% else %}
-                                            {{ detalle.producto.nombre }} 
-                                            {% if detalle.variant_id %}
+                                            {{ detalle.producto.nombre if detalle.producto else 'Producto' }} 
+                                            {% if detalle.variant_id and detalle.variante %}
                                                 <span class="text-muted">(Var: {{ detalle.variante.nombre_variante }})</span>
                                             {% endif %}
                                         {% endif %}
@@ -193,7 +193,7 @@
                                     {% endfor %}
                                 </ul>
                             </td>
-                            <td class="text-end fw-bold text-brand-black fs-6">${{ (v.monto_total)|cop }}</td>
+                            <td class="text-end fw-bold text-brand-black fs-6">${{ (v.monto_total or 0)|cop }}</td>
                         </tr>
                         {% else %}
                         <tr>

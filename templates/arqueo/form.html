@@ -18,7 +18,7 @@
 
         {% if arqueo_existente %}
         <div class="alert alert-warning text-center rounded-pill">
-            <i class="fa-solid fa-triangle-exclamation me-1"></i> La caja del día <strong>{{ fecha }}</strong> ya fue cerrada por <strong>{{ arqueo_existente.cajero.nombre }}</strong>. No se puede volver a cerrar.
+            <i class="fa-solid fa-triangle-exclamation me-1"></i> La caja del día <strong>{{ fecha }}</strong> ya fue cerrada por <strong>{{ arqueo_existente.cajero.nombre if arqueo_existente.cajero else 'Usuario' }}</strong>. No se puede volver a cerrar.
             <a href="{{ url_for('arqueo_bp.reporte', fecha_inicio=fecha, fecha_fin=fecha) }}" class="fw-bold text-dark ms-2">Ver Reporte</a>
         </div>
         {% else %}
@@ -142,12 +142,12 @@
                         <div class="d-flex justify-content-around bg-light p-3 rounded-3 border">
                             <div class="text-center">
                                 <span class="d-block text-muted fw-semibold" style="font-size: 0.85rem;">Stock de Pan</span>
-                                <span class="fs-4 fw-bold {% if stock_pan <= 10 %}text-danger{% else %}text-dark{% endif %}">{{ stock_pan }}</span>
+                                <span class="fs-4 fw-bold {% if (stock_pan or 0) <= 10 %}text-danger{% else %}text-dark{% endif %}">{{ stock_pan or 0 }}</span>
                             </div>
                             <div class="border-end"></div>
                             <div class="text-center">
                                 <span class="d-block text-muted fw-semibold" style="font-size: 0.85rem;">Stock de Salchichas</span>
-                                <span class="fs-4 fw-bold {% if stock_salchicha <= 10 %}text-danger{% else %}text-dark{% endif %}">{{ stock_salchicha }}</span>
+                                <span class="fs-4 fw-bold {% if (stock_salchicha or 0) <= 10 %}text-danger{% else %}text-dark{% endif %}">{{ stock_salchicha or 0 }}</span>
                             </div>
                         </div>
 

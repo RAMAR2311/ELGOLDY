@@ -73,8 +73,8 @@
                     {% if tipo_filtro != 'producto_final' %}
                     <td>
                         <!-- Regla Estricta: Badge rojo si el stock <= 3 -->
-                        {% if p.total_stock <= 3 %}
-                            <span class="badge bg-danger rounded-pill px-3 py-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ p.total_stock }} (Stock Bajo)</span>
+                        {% if (p.total_stock or 0) <= 3 %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ p.total_stock or 0 }} (Stock Bajo)</span>
                         {% else %}
                             <!-- Badge en Rosa Pastel para stock normal -->
                             <span class="badge bg-brand-orange text-dark rounded-pill px-3 py-2 border">{{ p.total_stock }} uds</span>

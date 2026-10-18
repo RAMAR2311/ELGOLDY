@@ -261,35 +261,56 @@ def procesar_venta():
 @sales_bp.route('/api/producto/<path:sku>', methods=['GET'])
 @login_required
 def api_buscar_producto(sku):
-    producto = Product.query.filter(Product.sku == sku, Product.tipo_inventario.in_(['tienda', 'celulares'])).first()
-    auto_select_variant = None
-    
-    if not producto:
-        # Búsqueda por IMEI en variantes de celulares
-        variante = ProductVariant.query.join(Product).filter(
-            Product.tipo_inventario == 'celulares',
-            ProductVariant.nombre_variante.like(f"%{sku}%")
-        ).first()
+    try:
+        producto = Product.query.filter(Product.sku == sku).first()
+        auto_select_variant = None
         
-        if variante:
-            producto = variante.producto
-            auto_select_variant = variante.id
-        else:
-            return jsonify({'error': 'Código SKU o IMEI no encontrado en el sistema'}), 404
-        
-    return jsonify({
-        'id': producto.id,
-        'nombre': producto.nombre,
-        'sku': producto.sku,
-        'tipo_producto': producto.tipo_producto,
-        'tipo_inventario': producto.tipo_inventario,
-        'cantidad_stock': producto.total_stock,
-        'precio_minimo': float(producto.precio_minimo),
-        'precio_limite': float(producto.precio_costo) if current_user.rol == 'admin' else float(producto.precio_minimo),
-        'precio_sugerido': float(producto.precio_sugerido),
-        'variantes': [{"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_minimo": float(v.precio_minimo or producto.precio_minimo), "precio_limite": float(v.precio_costo or producto.precio_costo) if current_user.rol == 'admin' else float(v.precio_minimo or producto.precio_minimo), "precio_sugerido": float(v.precio_sugerido or producto.precio_sugerido)} for v in producto.variantes],
-        'auto_select_variant': auto_select_variant
-    })
+        if not producto:
+            # Búsqueda por variante o nombre de variante
+            variante = ProductVariant.query.filter(
+                ProductVariant.nombre_variante.ilike(f"%{sku}%")
+            ).first()
+            
+            if variante:
+                producto = variante.producto
+                auto_select_variant = variante.id
+            else:
+                return jsonify({'error': 'Código SKU o producto no encontrado en el sistema'}), 404
+
+        p_costo = float(producto.precio_costo) if producto.precio_costo is not None else 0.0
+        p_minimo = float(producto.precio_minimo) if producto.precio_minimo is not None else 0.0
+        p_sugerido = float(producto.precio_sugerido) if producto.precio_sugerido is not None else 0.0
+
+        variantes_list = []
+        for v in (producto.variantes or []):
+            v_costo = float(v.precio_costo) if v.precio_costo is not None else p_costo
+            v_min = float(v.precio_minimo) if v.precio_minimo is not None else p_minimo
+            v_sug = float(v.precio_sugerido) if v.precio_sugerido is not None else p_sugerido
+            variantes_list.append({
+                "id": v.id,
+                "nombre": v.nombre_variante,
+                "stock": v.cantidad_stock or 0,
+                "precio_minimo": v_min,
+                "precio_limite": v_costo if current_user.rol == 'admin' else v_min,
+                "precio_sugerido": v_sug
+            })
+            
+        return jsonify({
+            'id': producto.id,
+            'nombre': producto.nombre,
+            'sku': producto.sku,
+            'tipo_producto': producto.tipo_producto,
+            'tipo_inventario': producto.tipo_producto,
+            'cantidad_stock': producto.total_stock,
+            'precio_minimo': p_minimo,
+            'precio_limite': p_costo if current_user.rol == 'admin' else p_minimo,
+            'precio_sugerido': p_sugerido,
+            'variantes': variantes_list,
+            'auto_select_variant': auto_select_variant
+        })
+    except Exception as e:
+        return jsonify({'error': f'Error al consultar producto: {str(e)}'}), 500
+
 
 # Ruta para la Impresión del formato Térmico (Ticket)
 @sales_bp.route('/recibo/<int:sale_id>', methods=['GET'])

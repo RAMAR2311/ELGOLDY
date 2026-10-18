@@ -1,5 +1,13 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from models import db, Sale, Expense, ArqueoCaja, Product
+
+def _to_decimal(val, default='0.0'):
+    if val is None or val == '':
+        return Decimal(str(default))
+    try:
+        return Decimal(str(val))
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal(str(default))
 
 class ArqueoService:
     @staticmethod
@@ -9,55 +17,76 @@ class ArqueoService:
         total_efectivo = Decimal('0')
         total_transferencia = Decimal('0')
         
-        for v in ventas_del_dia:
-            if v.pagos:  # Ventas nuevas con tabla sale_payments
+        for v in ventas_del_dia or []:
+            if getattr(v, 'pagos', None):  # Ventas nuevas con tabla sale_payments
                 for pago in v.pagos:
-                    if pago.metodo_pago == 'efectivo':
-                        total_efectivo += Decimal(str(pago.monto))
+                    monto = _to_decimal(getattr(pago, 'monto', 0))
+                    if getattr(pago, 'metodo_pago', None) == 'efectivo':
+                        total_efectivo += monto
                     else:  # nequi, bancolombia, daviplata, transferencia
-                        total_transferencia += Decimal(str(pago.monto))
+                        total_transferencia += monto
             else:  # Retrocompatibilidad con ventas antiguas
-                if v.metodo_pago == 'efectivo':
-                    total_efectivo += Decimal(str(v.monto_total))
-                elif v.metodo_pago in ['transferencia', 'nequi', 'bancolombia', 'daviplata']:
-                    total_transferencia += Decimal(str(v.monto_total))
+                monto = _to_decimal(getattr(v, 'monto_total', 0))
+                metodo = getattr(v, 'metodo_pago', None)
+                if metodo == 'efectivo':
+                    total_efectivo += monto
+                elif metodo in ['transferencia', 'nequi', 'bancolombia', 'daviplata']:
+                    total_transferencia += monto
         
         return total_efectivo, total_transferencia
 
     @staticmethod
     def obtener_resumen_productos(ventas_del_dia):
         resumen_ventas_productos = {}
-        for v in ventas_del_dia:
-            for detalle in v.detalles:
-                nombre = detalle.producto.nombre if detalle.producto else "Producto Eliminado"
-                if detalle.variante:
+        for v in ventas_del_dia or []:
+            for detalle in getattr(v, 'detalles', []) or []:
+                nombre = detalle.producto.nombre if (detalle.producto and detalle.producto.nombre) else "Producto Eliminado"
+                if getattr(detalle, 'variante', None) and getattr(detalle.variante, 'nombre_variante', None):
                     nombre = f"{nombre} ({detalle.variante.nombre_variante})"
                 
                 if nombre not in resumen_ventas_productos:
                     resumen_ventas_productos[nombre] = 0
-                resumen_ventas_productos[nombre] += detalle.cantidad_vendida
+                cant = getattr(detalle, 'cantidad_vendida', 0) or 0
+                resumen_ventas_productos[nombre] += cant
         return resumen_ventas_productos
 
     @staticmethod
     def calcular_gastos_automaticos(fecha_seleccionada):
-        gastos_diarios_registros = Expense.query.filter(
-            db.func.date(Expense.fecha_gasto) == fecha_seleccionada,
-            Expense.metodo_pago == 'efectivo'
-        ).all()
-        return sum(Decimal(str(g.monto)) for g in gastos_diarios_registros)
+        try:
+            gastos_diarios_registros = Expense.query.filter(
+                db.func.date(Expense.fecha_gasto) == fecha_seleccionada,
+                Expense.metodo_pago == 'efectivo'
+            ).all()
+            return sum(_to_decimal(g.monto) for g in gastos_diarios_registros)
+        except Exception:
+            return Decimal('0.0')
 
     @staticmethod
     def calcular_gastos_externos(fecha_seleccionada):
-        gastos_externos_registros = Expense.query.filter(
-            db.func.date(Expense.fecha_gasto) == fecha_seleccionada,
-            Expense.categoria == 'Pago Prod. Externo'
-        ).all()
-        return sum(Decimal(str(g.monto)) for g in gastos_externos_registros)
+        try:
+            gastos_externos_registros = Expense.query.filter(
+                db.func.date(Expense.fecha_gasto) == fecha_seleccionada,
+                Expense.categoria == 'Pago Prod. Externo'
+            ).all()
+            return sum(_to_decimal(g.monto) for g in gastos_externos_registros)
+        except Exception:
+            return Decimal('0.0')
 
     @staticmethod
     def obtener_base_sugerida(fecha_seleccionada):
-        ultimo_arqueo = ArqueoCaja.query.filter(ArqueoCaja.fecha_arqueo < fecha_seleccionada).order_by(ArqueoCaja.fecha_arqueo.desc()).first()
         base_sugerida = Decimal('0.0')
-        if ultimo_arqueo:
-            base_sugerida = Decimal(str(ultimo_arqueo.base_inicial)) + Decimal(str(ultimo_arqueo.total_efectivo_sistema)) - Decimal(str(ultimo_arqueo.gastos_del_dia)) - Decimal(str(ultimo_arqueo.retiro_grueso))
+        try:
+            ultimo_arqueo = ArqueoCaja.query.filter(
+                ArqueoCaja.fecha_arqueo < fecha_seleccionada
+            ).order_by(ArqueoCaja.fecha_arqueo.desc()).first()
+            if ultimo_arqueo:
+                base_sugerida = (
+                    _to_decimal(ultimo_arqueo.base_inicial) +
+                    _to_decimal(ultimo_arqueo.total_efectivo_sistema) -
+                    _to_decimal(ultimo_arqueo.gastos_del_dia) -
+                    _to_decimal(ultimo_arqueo.retiro_grueso)
+                )
+        except Exception:
+            base_sugerida = Decimal('0.0')
         return base_sugerida
+
