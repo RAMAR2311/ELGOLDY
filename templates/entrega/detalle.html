@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <!-- Navbar y Botones de Acción (Oculto en Impresión) -->
+    <div class="col-12 d-print-none mb-4">
+        <div class="card card-custom p-3 border-0 shadow-sm d-flex flex-row justify-content-between align-items-center flex-wrap gap-2 bg-white">
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('entrega_bp.index') }}" class="btn btn-light rounded-pill px-3 fw-bold border">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Volver a Entregas
+                </a>
+                <h4 class="fw-bold m-0 text-brand-black ms-2 d-none d-sm-inline">
+                    Acta #{{ entrega.id }} - {{ meses.get(entrega.mes) }} {{ entrega.anio }}
+                </h4>
+            </div>
+            
+            <div class="d-flex align-items-center gap-2">
+                <button onclick="window.print()" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-print"></i> Imprimir Acta / PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documento Imprimible A4 / Vista de Auditoría -->
+    <div class="col-12 col-xl-11">
+        <div class="card bg-white p-4 p-md-5 border-0 shadow-sm rounded-4 printable-document">
+            
+            <!-- Encabezado del Acta -->
+            <div class="border-bottom pb-4 mb-4">
+                <div class="row align-items-center">
+                    <div class="col-sm-8">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-primary px-3 py-1 rounded-pill text-uppercase fw-bold" style="letter-spacing: 1px;">Acta de Auditoría Mensual</span>
+                            <span class="badge bg-light text-muted border px-2 py-1 rounded-pill">Folio #{{ "%04d"|format(entrega.id) }}</span>
+                        </div>
+                        <h2 class="fw-bold text-brand-black mb-1">EL GOLDY</h2>
+                        <h5 class="text-secondary fw-semibold">{{ entrega.titulo }}</h5>
+                        <p class="text-muted small mb-0">
+                            Período: <strong>{{ meses.get(entrega.mes) }} {{ entrega.anio }}</strong> &nbsp;|&nbsp; 
+                            Fecha de Registro: <strong>{{ entrega.fecha_registro.strftime('%d/%m/%Y %I:%M %p') if entrega.fecha_registro else 'N/A' }}</strong>
+                        </p>
+                    </div>
+                    <div class="col-sm-4 text-sm-end mt-3 mt-sm-0">
+                        <div class="p-3 bg-light rounded-3 border d-inline-block text-start">
+                            <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 0.7rem;">Administrador Receptor</small>
+                            <strong class="text-dark"><i class="fa-solid fa-user-shield text-primary me-1"></i> {{ entrega.admin.nombre if entrega.admin else 'Administrador' }}</strong>
+                            <small class="text-muted d-block mt-1">{{ entrega.admin.email if entrega.admin else '' }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% if entrega.observaciones %}
+                <div class="alert alert-light border mt-3 mb-0 py-2 px-3 small">
+                    <strong><i class="fa-regular fa-comment-dots me-1 text-primary"></i> Observaciones Generales:</strong> {{ entrega.observaciones }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Resumen de Discrepancias / Cuadre -->
+            <div class="row g-3 mb-4 resumen-cards">
+                <div class="col-6 col-md-3">
+                    <div class="card p-3 border-0 bg-light rounded-3 text-center">
+                        <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Total Productos</small>
+                        <h3 class="fw-bold text-brand-black mb-0">{{ detalles|length }}</h3>
+                        <small class="text-muted">auditados</small>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card p-3 border-0 rounded-3 text-center" style="background-color: #e8f5e9;">
+                        <small class="text-success fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Exactos (Sin Dif.)</small>
+                        <h3 class="fw-bold text-success mb-0">{{ exactos|length }}</h3>
+                        <small class="text-success opacity-75">100% conformes</small>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card p-3 border-0 rounded-3 text-center" style="background-color: #fff3e0;">
+                        <small class="text-warning fw-bold text-uppercase d-block" style="font-size: 0.7rem; color: #b26a00 !important;">Sobrantes (+)</small>
+                        <h3 class="fw-bold mb-0" style="color: #b26a00;">{{ sobrantes|length }}</h3>
+                        <small class="text-muted">físico > sistema</small>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card p-3 border-0 rounded-3 text-center" style="background-color: #ffebee;">
+                        <small class="text-danger fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Faltantes (-)</small>
+                        <h3 class="fw-bold text-danger mb-0">{{ faltantes|length }}</h3>
+                        <small class="text-danger opacity-75">físico < sistema</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Ítems Auditados -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered table-sm align-middle" style="font-size: 0.88rem;">
+                    <thead class="table-light text-uppercase" style="font-size: 0.75rem;">
+                        <tr>
+                            <th width="50" class="text-center">#</th>
+                            <th>PRODUCTO / MATERIA PRIMA</th>
+                            <th width="110">SKU</th>
+                            <th width="110" class="text-center bg-light">STOCK SISTEMA</th>
+                            <th width="120" class="text-center bg-primary bg-opacity-10 fw-bold">STOCK FÍSICO</th>
+                            <th width="110" class="text-center">DIFERENCIA</th>
+                            <th width="130" class="text-end">COSTO UNIT.</th>
+                            <th>NOTAS / HALLAZGOS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in detalles %}
+                        <tr class="{% if d.diferencia < 0 %}table-danger bg-opacity-25{% elif d.diferencia > 0 %}table-warning bg-opacity-25{% endif %}">
+                            <td class="text-center text-muted small">{{ loop.index }}</td>
+                            <td>
+                                <strong class="text-dark">{{ d.nombre_producto }}</strong>
+                                {% if d.tipo_producto %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" style="font-size: 0.68rem;">{{ d.tipo_producto }}</span>
+                                {% endif %}
+                            </td>
+                            <td><code class="text-muted small">{{ d.sku or 'S/N' }}</code></td>
+                            <td class="text-center fw-semibold">{{ d.stock_sistema }}</td>
+                            <td class="text-center fw-bold text-primary">{{ d.stock_fisico }}</td>
+                            <td class="text-center fw-bold">
+                                {% if d.diferencia == 0 %}
+                                    <span class="text-success"><i class="fa-solid fa-check me-1"></i> 0</span>
+                                {% elif d.diferencia > 0 %}
+                                    <span class="text-warning fw-bold" style="color: #b26a00 !important;">+{{ d.diferencia }}</span>
+                                {% else %}
+                                    <span class="text-danger fw-bold">{{ d.diferencia }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-muted">
+                                ${{ "{:,.0f}".format(d.precio_costo or 0) }}
+                            </td>
+                            <td>
+                                <span class="small text-muted">{{ d.notas or '-' }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Firmas de Conformidad para Impresión -->
+            <div class="row mt-5 pt-4 text-center border-top firmas-section">
+                <div class="col-6">
+                    <div class="mx-auto" style="width: 220px; border-bottom: 1px solid #333; height: 50px;"></div>
+                    <p class="mt-2 mb-0 fw-bold small text-uppercase">Entregado Por (Operativo / Bodega)</p>
+                    <small class="text-muted">Firma y Cédula</small>
+                </div>
+                <div class="col-6">
+                    <div class="mx-auto" style="width: 220px; border-bottom: 1px solid #333; height: 50px;"></div>
+                    <p class="mt-2 mb-0 fw-bold small text-uppercase">Recibido Por (Administrador)</p>
+                    <strong class="d-block small text-dark">{{ entrega.admin.nombre if entrega.admin else 'Administración' }}</strong>
+                    <small class="text-muted">Firma de Conformidad</small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    body {
+        background-color: #fff !important;
+        color: #000 !important;
+    }
+    .navbar, .offcanvas, .btn, .d-print-none, footer {
+        display: none !important;
+    }
+    .printable-document {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    .table-bordered td, .table-bordered th {
+        border-color: #ddd !important;
+    }
+    .firmas-section {
+        margin-top: 60px !important;
+        page-break-inside: avoid;
+    }
+}
+</style>
+{% endblock %}

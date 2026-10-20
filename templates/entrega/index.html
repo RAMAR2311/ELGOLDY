@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold text-brand-black m-0 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-clipboard-check text-primary"></i> Inventario Entrega
+        </h2>
+        <p class="text-muted mb-0 small">Auditoría y actas de cierre de stock entregadas mensualmente a la administración.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('entrega_bp.nueva') }}" class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2 text-dark" style="background-color: var(--brand-yellow); border: none;">
+            <i class="fa-solid fa-plus"></i> Nueva Entrega Mensual
+        </a>
+    </div>
+</div>
+
+<!-- Filtros de Año y Resumen -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-8">
+        <div class="card card-custom p-3 bg-white border-0 shadow-sm">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span class="text-muted fw-bold small text-uppercase">Filtrar por Año:</span>
+                <div class="btn-group rounded-pill p-1 bg-light border" role="group">
+                    <a href="{{ url_for('entrega_bp.index') }}" class="btn btn-sm {% if not anio_filtro %}btn-dark fw-bold rounded-pill shadow-sm{% else %}btn-light text-muted border-0{% endif %} px-3">
+                        Todos
+                    </a>
+                    {% for a in anios %}
+                    <a href="{{ url_for('entrega_bp.index', anio=a) }}" class="btn btn-sm {% if anio_filtro == a %}btn-dark fw-bold rounded-pill shadow-sm{% else %}btn-light text-muted border-0{% endif %} px-3">
+                        {{ a }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-custom p-3 bg-white border-0 shadow-sm d-flex justify-content-center">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <small class="text-muted fw-bold d-block text-uppercase" style="font-size: 0.72rem;">Total Actas Registradas</small>
+                    <h4 class="fw-bold mb-0 text-brand-black">{{ entregas|length }}</h4>
+                </div>
+                <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <i class="fa-solid fa-folder-closed text-primary fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Listado de Entregas -->
+<div class="card card-custom p-0 overflow-hidden border-0 shadow-sm bg-white">
+    {% if entregas %}
+    <div class="table-responsive">
+        <table class="table table-hover table-custom mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">PERÍODO / MES</th>
+                    <th>TÍTULO DE LA ENTREGA</th>
+                    <th class="text-center">PRODUCTOS REVISADOS</th>
+                    <th class="text-center">DISCREPANCIAS</th>
+                    <th>RESPONSABLE</th>
+                    <th>FECHA REGISTRO</th>
+                    <th class="text-end pe-4">ACCIONES</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in entregas %}
+                <tr>
+                    <td class="ps-4">
+                        <span class="badge rounded-pill bg-dark px-3 py-2 text-white fw-bold" style="font-size: 0.8rem;">
+                            <i class="fa-regular fa-calendar me-1"></i> {{ meses.get(e.mes, e.mes) }} {{ e.anio }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong class="text-brand-black d-block">{{ e.titulo }}</strong>
+                        {% if e.observaciones %}
+                            <small class="text-muted text-truncate d-inline-block" style="max-width: 260px;">{{ e.observaciones }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-light text-dark border px-2 py-1 rounded-pill fw-bold">
+                            {{ e.total_items }} ítems
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        {% if e.total_diferencias == 0 %}
+                            <span class="badge rounded-pill px-3 py-1 bg-success bg-opacity-10 text-success fw-bold">
+                                <i class="fa-solid fa-check-double me-1"></i> Exacto (0)
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill px-3 py-1 bg-danger bg-opacity-10 text-danger fw-bold">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> {{ e.total_diferencias }} descuadres
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-regular fa-user text-muted"></i>
+                            <span class="small fw-semibold">{{ e.admin.nombre if e.admin else 'Administrador' }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="small text-muted">{{ e.fecha_registro.strftime('%d/%m/%Y %I:%M %p') if e.fecha_registro else 'N/A' }}</span>
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="d-flex justify-content-end gap-1">
+                            <a href="{{ url_for('entrega_bp.detalle', id=e.id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" title="Ver Acta">
+                                <i class="fa-solid fa-eye me-1"></i> Ver Acta
+                            </a>
+                            <form action="{{ url_for('entrega_bp.eliminar', id=e.id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Estás seguro de eliminar esta acta de entrega mensual?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle p-2" title="Eliminar Acta" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;">
+                                    <i class="fa-solid fa-trash-can" style="font-size: 0.75rem;"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 px-3">
+        <div class="rounded-circle bg-light d-inline-flex p-4 mb-3 text-muted">
+            <i class="fa-solid fa-clipboard-list fa-3x"></i>
+        </div>
+        <h5 class="fw-bold text-dark">No hay actas de entrega registradas</h5>
+        <p class="text-muted small mb-4">Comienza registrando la primera entrega mensual de inventario físico al administrador.</p>
+        <a href="{{ url_for('entrega_bp.nueva') }}" class="btn btn-primary rounded-pill px-4 fw-bold">
+            <i class="fa-solid fa-plus me-1"></i> Registrar Primera Entrega
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

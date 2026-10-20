@@ -63,6 +63,7 @@ def create_app():
     from routes.push import push_bp
     from routes.notifications import notifications_bp
     from routes.servidor import servidor_bp
+    from routes.entrega import entrega_bp
     
     app.register_blueprint(sales_bp, url_prefix='/sales')
     app.register_blueprint(inventory_bp, url_prefix='/inventory')
@@ -72,6 +73,7 @@ def create_app():
     app.register_blueprint(push_bp, url_prefix='/push')
     app.register_blueprint(notifications_bp, url_prefix='/notifications')
     app.register_blueprint(servidor_bp)
+    app.register_blueprint(entrega_bp, url_prefix='/entrega')
     
     csrf.exempt(push_bp)
     

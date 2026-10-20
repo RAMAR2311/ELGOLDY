@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-11">
+        
+        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+            <div>
+                <a href="{{ url_for('entrega_bp.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold mb-2">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Volver a Entregas
+                </a>
+                <h2 class="fw-bold text-brand-black m-0 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-boxes-packing text-primary"></i> Registrar Nueva Entrega Mensual
+                </h2>
+                <p class="text-muted small mb-0">Compara el inventario físico entregado con el stock registrado en el sistema.</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('entrega_bp.nueva') }}" method="POST" id="formEntrega">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Datos Generales del Acta -->
+            <div class="card card-custom p-4 bg-white border-0 shadow-sm mb-4">
+                <h5 class="fw-bold text-brand-black mb-3 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-calendar-check text-primary"></i> 1. Información General del Acta
+                </h5>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Mes de Entrega</label>
+                        <select name="mes" class="form-select" required>
+                            {% for num, nombre in meses.items() %}
+                            <option value="{{ num }}" {% if num == mes_actual %}selected{% endif %}>{{ nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Año</label>
+                        <input type="number" name="anio" class="form-control" value="{{ anio_actual }}" min="2020" max="2050" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Título del Acta / Referencia</label>
+                        <input type="text" name="titulo" class="form-control" placeholder="Ej: Entrega y Cierre de Mes {{ meses.get(mes_actual) }} {{ anio_actual }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Observaciones / Motivos del Cierre</label>
+                        <textarea name="observaciones" class="form-control" rows="2" placeholder="Notas sobre el estado de la mercancía, personal responsable de la entrega, detalles relevantes..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opciones de Actualización Automática -->
+            <div class="card card-custom p-3 border-0 shadow-sm mb-4" style="background-color: #f0f7ff; border-left: 4px solid #0d6efd !important;">
+                <div class="form-check form-switch d-flex align-items-center gap-3 ps-4">
+                    <input class="form-check-input ms-0" type="checkbox" role="switch" id="actualizarStock" name="actualizar_stock_sistema" style="width: 2.5em; height: 1.3em;">
+                    <label class="form-check-label fw-bold text-dark mb-0" for="actualizarStock">
+                        Ajustar automáticamente el inventario del sistema al stock físico entregado
+                        <span class="d-block small text-muted fw-normal">Si se activa, el stock en bodega/tienda se actualizará con los valores físicos que ingreses y se generará el respectivo movimiento en el historial de ajustes.</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Tabla de Conteo Físico -->
+            <div class="card card-custom p-0 overflow-hidden bg-white border-0 shadow-sm mb-4">
+                <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <h5 class="fw-bold text-brand-black mb-0 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-list-check text-primary"></i> 2. Conteo de Productos e Insumos
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" id="filtroTabla" class="form-control form-control-sm rounded-pill" placeholder="Filtrar por nombre o SKU..." style="width: 250px;">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnCopiarSistema">
+                            <i class="fa-solid fa-equals me-1"></i> Igualar al Sistema
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive" style="max-height: 550px; overflow-y: auto;">
+                    <table class="table table-hover table-custom align-middle mb-0" id="tablaConteo">
+                        <thead class="bg-light sticky-top" style="z-index: 2;">
+                            <tr>
+                                <th width="100" class="ps-4">SKU</th>
+                                <th>PRODUCTO</th>
+                                <th width="130" class="text-center bg-light">STOCK SISTEMA</th>
+                                <th width="160" class="text-center bg-primary bg-opacity-10 fw-bold">STOCK FÍSICO ENTREGADO</th>
+                                <th width="130" class="text-center">DIFERENCIA</th>
+                                <th>NOTAS DEL PRODUCTO</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Productos Simples -->
+                            {% for p in productos_simples %}
+                            <tr class="fila-producto" data-search="{{ p.nombre|lower }} {{ p.sku|lower }}">
+                                <td class="ps-4"><code class="text-muted small">{{ p.sku }}</code></td>
+                                <td>
+                                    <strong class="text-dark">{{ p.nombre }}</strong>
+                                    <span class="badge bg-light text-muted border ms-1 small">{{ p.tipo_producto }}</span>
+                                    <input type="hidden" name="product_ids[]" value="{{ p.id }}">
+                                </td>
+                                <td class="text-center fw-semibold sistema-val" data-val="{{ p.cantidad_stock or 0 }}">
+                                    {{ p.cantidad_stock or 0 }}
+                                </td>
+                                <td class="text-center">
+                                    <input type="number" name="stock_fisico_{{ p.id }}" class="form-control form-control-sm text-center fw-bold input-fisico border-primary shadow-none" value="{{ p.cantidad_stock or 0 }}" min="0" step="1" required style="font-size: 1rem;">
+                                </td>
+                                <td class="text-center dif-val fw-bold text-success">
+                                    0
+                                </td>
+                                <td>
+                                    <input type="text" name="notas_{{ p.id }}" class="form-control form-control-sm" placeholder="Ej: merma, empaque roto, etc.">
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                            <!-- Productos con Variantes -->
+                            {% for p in productos_con_variantes %}
+                                {% for v in p.variantes %}
+                                <tr class="fila-producto" data-search="{{ p.nombre|lower }} {{ v.nombre_variante|lower }} {{ p.sku|lower }}">
+                                    <td class="ps-4"><code class="text-muted small">{{ p.sku }}</code></td>
+                                    <td>
+                                        <strong class="text-dark">{{ p.nombre }}</strong>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary ms-1">Var: {{ v.nombre_variante }}</span>
+                                        <input type="hidden" name="variant_ids[]" value="{{ v.id }}">
+                                    </td>
+                                    <td class="text-center fw-semibold sistema-val" data-val="{{ v.cantidad_stock or 0 }}">
+                                        {{ v.cantidad_stock or 0 }}
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="number" name="stock_fisico_var_{{ v.id }}" class="form-control form-control-sm text-center fw-bold input-fisico border-primary shadow-none" value="{{ v.cantidad_stock or 0 }}" min="0" step="1" required style="font-size: 1rem;">
+                                    </td>
+                                    <td class="text-center dif-val fw-bold text-success">
+                                        0
+                                    </td>
+                                    <td>
+                                        <input type="text" name="notas_var_{{ v.id }}" class="form-control form-control-sm" placeholder="Ej: merma, empaque roto, etc.">
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Botones de Guardar -->
+            <div class="d-flex justify-content-end gap-3 mb-5">
+                <a href="{{ url_for('entrega_bp.index') }}" class="btn btn-light rounded-pill px-4 fw-bold border">
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm" style="font-size: 1.05rem;">
+                    <i class="fa-solid fa-check me-2"></i> Guardar Acta de Entrega
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inputsFisicos = document.querySelectorAll('.input-fisico');
+    const filtroInput = document.getElementById('filtroTabla');
+    const filas = document.querySelectorAll('.fila-producto');
+    const btnCopiar = document.getElementById('btnCopiarSistema');
+
+    function actualizarDiferencia(fila) {
+        const sisEl = fila.querySelector('.sistema-val');
+        const fisInput = fila.querySelector('.input-fisico');
+        const difEl = fila.querySelector('.dif-val');
+
+        if (!sisEl || !fisInput || !difEl) return;
+
+        const sistema = parseInt(sisEl.getAttribute('data-val')) || 0;
+        const fisico = parseInt(fisInput.value) || 0;
+        const dif = fisico - sistema;
+
+        if (dif === 0) {
+            difEl.textContent = '0';
+            difEl.className = 'text-center dif-val fw-bold text-success';
+            fila.classList.remove('table-danger', 'table-warning', 'bg-opacity-25');
+        } else if (dif > 0) {
+            difEl.textContent = '+' + dif;
+            difEl.className = 'text-center dif-val fw-bold text-warning';
+            difEl.style.color = '#b26a00';
+            fila.classList.remove('table-danger');
+            fila.classList.add('table-warning', 'bg-opacity-25');
+        } else {
+            difEl.textContent = dif;
+            difEl.className = 'text-center dif-val fw-bold text-danger';
+            fila.classList.remove('table-warning');
+            fila.classList.add('table-danger', 'bg-opacity-25');
+        }
+    }
+
+    inputsFisicos.forEach(inp => {
+        inp.addEventListener('input', function () {
+            const fila = this.closest('tr');
+            actualizarDiferencia(fila);
+        });
+    });
+
+    // Filtro rápido de búsqueda
+    filtroInput.addEventListener('input', function () {
+        const val = this.value.toLowerCase().trim();
+        filas.forEach(fila => {
+            const search = fila.getAttribute('data-search') || '';
+            if (search.includes(val)) {
+                fila.style.display = '';
+            } else {
+                fila.style.display = 'none';
+            }
+        });
+    });
+
+    // Botón para igualar conteos al sistema
+    btnCopiar.addEventListener('click', function () {
+        if (!confirm('¿Restablecer todos los campos físicos con el valor actual del sistema?')) return;
+        filas.forEach(fila => {
+            const sisEl = fila.querySelector('.sistema-val');
+            const fisInput = fila.querySelector('.input-fisico');
+            if (sisEl && fisInput) {
+                fisInput.value = sisEl.getAttribute('data-val') || 0;
+                actualizarDiferencia(fila);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

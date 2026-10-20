@@ -306,3 +306,52 @@ class ServerPayment(db.Model):
     def __init__(self, **kwargs):
         super(ServerPayment, self).__init__(**kwargs)
 
+
+class DeliveryInventory(db.Model):
+    """Modelo para registro mensual de Inventario Entrega al Administrador."""
+    __tablename__ = 'delivery_inventories'
+
+    id = db.Column(db.Integer, primary_key=True)
+    admin_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    anio = db.Column(db.Integer, nullable=False)
+    mes = db.Column(db.Integer, nullable=False) # 1-12
+    titulo = db.Column(db.String(150), nullable=True)
+    observaciones = db.Column(db.Text, nullable=True)
+    estado = db.Column(db.String(30), nullable=False, default='completado') # 'completado', 'borrador'
+    total_items = db.Column(db.Integer, nullable=False, default=0)
+    total_diferencias = db.Column(db.Integer, nullable=False, default=0) # Cantidad de productos con discrepancia
+    fecha_registro = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    admin = db.relationship('User', backref='entregas_inventario', lazy=True)
+    detalles = db.relationship('DeliveryInventoryItem', backref='entrega', lazy=True, cascade="all, delete-orphan")
+
+    def __init__(self, **kwargs):
+        super(DeliveryInventory, self).__init__(**kwargs)
+
+
+class DeliveryInventoryItem(db.Model):
+    """Detalle de cada producto en la entrega de inventario mensual."""
+    __tablename__ = 'delivery_inventory_items'
+
+    id = db.Column(db.Integer, primary_key=True)
+    delivery_id = db.Column(db.Integer, db.ForeignKey('delivery_inventories.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id'), nullable=True)
+    
+    nombre_producto = db.Column(db.String(150), nullable=False)
+    sku = db.Column(db.String(50), nullable=True)
+    tipo_producto = db.Column(db.String(50), nullable=True)
+    
+    stock_sistema = db.Column(db.Integer, nullable=False, default=0)
+    stock_fisico = db.Column(db.Integer, nullable=False, default=0) # Lo entregado físicamente
+    diferencia = db.Column(db.Integer, nullable=False, default=0) # stock_fisico - stock_sistema
+    precio_costo = db.Column(db.Numeric(10, 2), nullable=True, default=0.00)
+    notas = db.Column(db.String(255), nullable=True)
+
+    producto = db.relationship('Product', foreign_keys=[product_id])
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id])
+
+    def __init__(self, **kwargs):
+        super(DeliveryInventoryItem, self).__init__(**kwargs)
+
+
