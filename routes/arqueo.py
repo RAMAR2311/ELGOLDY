@@ -45,8 +45,16 @@ def nuevo():
     resumen_ventas_productos = ArqueoService.obtener_resumen_productos(ventas_del_dia)
 
     # Obtener stock de insumos clave (Pan y Salchicha)
-    producto_pan = Product.query.filter(Product.nombre.ilike('%pan%')).first()
-    producto_salchicha = Product.query.filter(Product.nombre.ilike('%salchicha%')).first()
+    producto_pan = Product.query.filter(
+        Product.nombre.ilike('%pan%'),
+        Product.tipo_producto == 'insumo'
+    ).first() or Product.query.filter(Product.nombre.ilike('%pan%')).first()
+
+    producto_salchicha = Product.query.filter(
+        Product.nombre.ilike('%salchicha%'),
+        Product.tipo_producto == 'insumo'
+    ).first() or Product.query.filter(Product.nombre.ilike('%salchicha%')).first()
+
     stock_pan = producto_pan.total_stock if (producto_pan and producto_pan.total_stock is not None) else 0
     stock_salchicha = producto_salchicha.total_stock if (producto_salchicha and producto_salchicha.total_stock is not None) else 0
 
