@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for
 from flask_login import login_required, current_user
 from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, obtener_hora_bogota, Notification, User
+from services.arqueo_service import ArqueoService
 from decorators import admin_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -23,6 +24,12 @@ def procesar_venta():
     Se espera que los datos vengan en el cuerpo de la petición (JSON)
     Ej: {'items': [{ 'product_id': 1, 'cantidad': 2, 'precio_final': 15.50}, ...], 'metodo_pago': 'transferencia'}
     """
+    cierre_pendiente = ArqueoService.obtener_cierre_pendiente()
+    if cierre_pendiente:
+        return jsonify({
+            'error': f"Facturación bloqueada: falta cerrar la caja del día {cierre_pendiente['fecha_str']}. Realiza el cierre pendiente antes de volver a facturar."
+        }), 403
+
     data = request.get_json()
     items = data.get('items', [])
     pagos_data = data.get('pagos', [])  # Nuevo: array de pagos mixtos

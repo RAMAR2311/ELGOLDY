@@ -1,6 +1,6 @@
-from datetime import datetime, time
+from datetime import datetime, date, time, timedelta
 from decimal import Decimal, InvalidOperation
-from models import db, Sale, SaleDetail, Expense, ArqueoCaja, Product, Receta, StockAdjustment
+from models import db, Sale, SaleDetail, Expense, ArqueoCaja, Product, Receta, StockAdjustment, obtener_hora_bogota
 
 def _to_decimal(val, default='0.0'):
     if val is None or val == '':
@@ -157,4 +157,61 @@ class ArqueoService:
             return max(0, int(round(estimado)))
         except Exception:
             return stock_actual
+
+    @staticmethod
+    def obtener_cierre_pendiente(dias_revision=7):
+        """Retorna info de la(s) caja(s) pendiente(s) de cierre en días anteriores recientes,
+        o None si no hay cierres pendientes."""
+        try:
+            fecha_hoy = obtener_hora_bogota().date()
+            fecha_limite = fecha_hoy - timedelta(days=dias_revision)
+            inicio_limite = datetime.combine(fecha_limite, time.min)
+            inicio_hoy = datetime.combine(fecha_hoy, time.min)
+
+            def _to_date(val):
+                if isinstance(val, datetime):
+                    return val.date()
+                if isinstance(val, date):
+                    return val
+                return datetime.strptime(str(val), '%Y-%m-%d').date()
+
+            fechas_ventas = db.session.query(db.func.date(Sale.fecha_venta)).filter(
+                Sale.fecha_venta >= inicio_limite,
+                Sale.fecha_venta < inicio_hoy
+            ).distinct().all()
+
+            fechas_gastos = db.session.query(db.func.date(Expense.fecha_gasto)).filter(
+                Expense.fecha_gasto >= inicio_limite,
+                Expense.fecha_gasto < inicio_hoy,
+                Expense.metodo_pago == 'efectivo'
+            ).distinct().all()
+
+            fechas_actividad = set()
+            for (f_val,) in fechas_ventas + fechas_gastos:
+                if f_val is not None:
+                    fechas_actividad.add(_to_date(f_val))
+
+            if not fechas_actividad:
+                return None
+
+            cerradas = {
+                a.fecha_arqueo
+                for a in ArqueoCaja.query.filter(
+                    ArqueoCaja.fecha_arqueo >= fecha_limite,
+                    ArqueoCaja.fecha_arqueo < fecha_hoy
+                ).all()
+            }
+
+            pendientes = sorted(f for f in fechas_actividad if f not in cerradas)
+            if not pendientes:
+                return None
+
+            return {
+                'fecha': pendientes[0],
+                'fecha_str': pendientes[0].strftime('%Y-%m-%d'),
+                'fechas': [f.strftime('%Y-%m-%d') for f in pendientes],
+                'total_pendientes': len(pendientes),
+            }
+        except Exception:
+            return None
 

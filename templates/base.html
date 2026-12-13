@@ -493,6 +493,30 @@
             {% endif %}
         {% endif %}
 
+        {% if current_user.is_authenticated and cierre_pendiente %}
+        <div class="alert border-0 shadow rounded-4 p-4 mb-4" role="alert" style="background: linear-gradient(135deg, #dc3545 0%, #b02a37 100%); color: #ffffff; border-left: 8px solid #ffc107 !important;">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div class="d-flex align-items-start align-items-md-center gap-3">
+                    <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                        <i class="fa-solid fa-lock fs-2 text-warning"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-extrabold mb-1 text-uppercase" style="letter-spacing: 0.5px;">
+                            ¡Cierre de Caja Pendiente ({{ cierre_pendiente.fecha_str }})!
+                        </h4>
+                        <p class="mb-0 fs-6">
+                            No se cerró la caja del día <strong>{{ cierre_pendiente.fecha_str }}</strong>{% if cierre_pendiente.total_pendientes > 1 %} (y {{ cierre_pendiente.total_pendientes - 1 }} día(s) adicional(es): {{ cierre_pendiente.fechas | join(', ') }}){% endif %}.
+                            <strong>La facturación está bloqueada</strong> hasta completar el cierre pendiente.
+                        </p>
+                    </div>
+                </div>
+                <a href="{{ url_for('arqueo_bp.nuevo', fecha=cierre_pendiente.fecha_str) }}" class="btn btn-warning btn-lg rounded-pill fw-bold text-dark px-4 shadow-sm flex-shrink-0">
+                    <i class="fa-solid fa-cash-register me-2"></i>Cerrar Caja Ahora
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
         {% block content %}{% endblock %}
     </main>
 

@@ -209,6 +209,16 @@ def create_app():
 
         return dict(pago_servidor=pago_servidor)
 
+    @app.context_processor
+    def inject_cierre_pendiente():
+        if not current_user.is_authenticated:
+            return dict(cierre_pendiente=None)
+        try:
+            from services.arqueo_service import ArqueoService
+            return dict(cierre_pendiente=ArqueoService.obtener_cierre_pendiente())
+        except Exception:
+            return dict(cierre_pendiente=None)
+
 
 
 
