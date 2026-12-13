@@ -111,7 +111,11 @@
                             </td>
 
                             <td class="text-center" style="font-size: 0.78rem;">
-                                {% if arqueo.stock_pan_cierre is not none or arqueo.stock_salchicha_cierre is not none %}
+                                {% set sc = stocks_cierre.get(arqueo.id) if stocks_cierre is defined else None %}
+                                {% if sc is not none %}
+                                    <span class="badge bg-light text-dark border">Pan: {{ sc[0] }}</span>
+                                    <span class="badge bg-light text-dark border">Salch: {{ sc[1] }}</span>
+                                {% elif arqueo.stock_pan_cierre is not none or arqueo.stock_salchicha_cierre is not none %}
                                     <span class="badge bg-light text-dark border">Pan: {{ arqueo.stock_pan_cierre if arqueo.stock_pan_cierre is not none else '-' }}</span>
                                     <span class="badge bg-light text-dark border">Salch: {{ arqueo.stock_salchicha_cierre if arqueo.stock_salchicha_cierre is not none else '-' }}</span>
                                 {% else %}

@@ -44,19 +44,13 @@ def nuevo():
     # Calcular cantidades de productos vendidos en el día
     resumen_ventas_productos = ArqueoService.obtener_resumen_productos(ventas_del_dia)
 
-    # Obtener stock de insumos clave (Pan y Salchicha)
-    producto_pan = Product.query.filter(
-        Product.nombre.ilike('%pan%'),
-        Product.tipo_producto == 'insumo'
-    ).first() or Product.query.filter(Product.nombre.ilike('%pan%')).first()
+    # Obtener stock de insumos clave (Pan y Salchicha) correspondiente a la fecha
+    hoy_bogota = obtener_hora_bogota().date()
+    producto_pan, producto_salchicha = ArqueoService.obtener_insumos_clave()
 
-    producto_salchicha = Product.query.filter(
-        Product.nombre.ilike('%salchicha%'),
-        Product.tipo_producto == 'insumo'
-    ).first() or Product.query.filter(Product.nombre.ilike('%salchicha%')).first()
-
-    stock_pan = producto_pan.total_stock if (producto_pan and producto_pan.total_stock is not None) else 0
-    stock_salchicha = producto_salchicha.total_stock if (producto_salchicha and producto_salchicha.total_stock is not None) else 0
+    stock_pan = ArqueoService.estimar_stock_a_fecha(producto_pan, fecha_seleccionada, hoy_bogota)
+    stock_salchicha = ArqueoService.estimar_stock_a_fecha(producto_salchicha, fecha_seleccionada, hoy_bogota)
+    stock_es_historico = fecha_seleccionada < hoy_bogota
 
     # Calcular gastos automáticos del día
     gastos_automaticos = ArqueoService.calcular_gastos_automaticos(fecha_seleccionada)
@@ -140,14 +134,12 @@ def nuevo():
             current_app.logger.error("Error crítico al guardar arqueo de caja.", exc_info=True)
             flash('Ocurrió un error interno al guardar el arqueo de caja.', 'danger')
 
-    stock_es_historico = False
     if arqueo_existente:
+        stock_es_historico = True
         if arqueo_existente.stock_pan_cierre is not None:
             stock_pan = arqueo_existente.stock_pan_cierre
-            stock_es_historico = True
         if arqueo_existente.stock_salchicha_cierre is not None:
             stock_salchicha = arqueo_existente.stock_salchicha_cierre
-            stock_es_historico = True
 
     return render_template(
         'arqueo/form.html',
@@ -224,6 +216,15 @@ def reporte():
         db.func.date(Expense.fecha_gasto) <= fecha_fin
     ).order_by(Expense.fecha_gasto.asc()).all()
 
+    # Stock al cierre por arqueo (usa el snapshot guardado o lo reconstruye históricamente)
+    hoy_bogota = obtener_hora_bogota().date()
+    producto_pan, producto_salchicha = ArqueoService.obtener_insumos_clave()
+    stocks_cierre = {}
+    for a in arqueos:
+        pan_val = a.stock_pan_cierre if a.stock_pan_cierre is not None else ArqueoService.estimar_stock_a_fecha(producto_pan, a.fecha_arqueo, hoy_bogota)
+        salch_val = a.stock_salchicha_cierre if a.stock_salchicha_cierre is not None else ArqueoService.estimar_stock_a_fecha(producto_salchicha, a.fecha_arqueo, hoy_bogota)
+        stocks_cierre[a.id] = (pan_val, salch_val)
+
     return render_template(
         'arqueo/reporte.html',
         arqueos=arqueos,
@@ -232,7 +233,8 @@ def reporte():
         fecha_fin=fecha_fin_str,
         fecha_generacion=fecha_generacion,
         ventas_periodo=ventas_periodo,
-        gastos_periodo=gastos_periodo
+        gastos_periodo=gastos_periodo,
+        stocks_cierre=stocks_cierre
     )
 
 @arqueo_bp.route('/reabrir/<int:arqueo_id>', methods=['POST'])
