@@ -85,7 +85,15 @@ def create_app():
     with app.app_context():
         try:
             import models
+            from sqlalchemy import inspect, text
             db.create_all()
+            inspector = inspect(db.engine)
+            if 'arqueo_caja' in inspector.get_table_names():
+                cols = {c['name'] for c in inspector.get_columns('arqueo_caja')}
+                for col_name in ('stock_pan_cierre', 'stock_salchicha_cierre'):
+                    if col_name not in cols:
+                        db.session.execute(text(f'ALTER TABLE arqueo_caja ADD COLUMN {col_name} INTEGER'))
+                db.session.commit()
         except Exception as e:
             app.logger.warning(f"Aviso al sincronizar tablas con db.create_all(): {e}")
 

@@ -85,6 +85,7 @@
                             <th width="10%" class="text-info">Bancos</th>
                             <th width="10%" class="text-danger">Gastos</th>
                             <th width="10%" style="color: #d97706;">Grueso</th>
+                            <th width="11%">Stock Cierre</th>
                             <th width="{% if current_user.rol == 'admin' %}8%{% else %}13%{% endif %}">Detalle del Gasto</th>
                             {% if current_user.rol == 'admin' %}
                             <th width="5%" class="d-print-none">Acción</th>
@@ -107,6 +108,15 @@
                             
                             <td class="text-end {% if (arqueo.retiro_grueso or 0) > 0 %}fw-bold{% else %}text-muted{% endif %}" {% if (arqueo.retiro_grueso or 0) > 0 %}style="color: #d97706;"{% endif %}>
                                 ${{ (arqueo.retiro_grueso or 0)|cop }}
+                            </td>
+
+                            <td class="text-center" style="font-size: 0.78rem;">
+                                {% if arqueo.stock_pan_cierre is not none or arqueo.stock_salchicha_cierre is not none %}
+                                    <span class="badge bg-light text-dark border">Pan: {{ arqueo.stock_pan_cierre if arqueo.stock_pan_cierre is not none else '-' }}</span>
+                                    <span class="badge bg-light text-dark border">Salch: {{ arqueo.stock_salchicha_cierre if arqueo.stock_salchicha_cierre is not none else '-' }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
                             </td>
                             
                             <td class="text-muted fst-italic" style="font-size: 0.8rem;">

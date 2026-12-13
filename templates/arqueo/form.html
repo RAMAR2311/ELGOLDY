@@ -23,7 +23,7 @@
         </div>
         {% else %}
 
-        <form action="{{ url_for('arqueo_bp.nuevo') }}?fecha={{ fecha }}" method="POST">
+        <form id="arqueoForm" action="{{ url_for('arqueo_bp.nuevo') }}?fecha={{ fecha }}" method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="row g-4">
@@ -106,6 +106,8 @@
                     </div>
                 </div>
             </div>
+        </form>
+        {% endif %}
 
             <!-- Resumen de Productos Vendidos -->
             <div class="row mt-4">
@@ -138,7 +140,10 @@
                         {% endif %}
 
                         <hr class="mt-4 mb-3">
-                        <h6 class="fw-bold text-muted mb-3"><i class="fa-solid fa-boxes-stacked me-2"></i> Inventario Restante Actual</h6>
+                        <h6 class="fw-bold text-muted mb-3">
+                            <i class="fa-solid fa-boxes-stacked me-2"></i>
+                            {% if stock_es_historico %}Inventario Restante al Cierre{% else %}Inventario Restante Actual{% endif %}
+                        </h6>
                         <div class="d-flex justify-content-around bg-light p-3 rounded-3 border">
                             <div class="text-center">
                                 <span class="d-block text-muted fw-semibold" style="font-size: 0.85rem;">Stock de Pan</span>
@@ -155,13 +160,13 @@
                 </div>
             </div>
 
+            {% if not arqueo_existente %}
             <div class="d-flex justify-content-center mt-5">
-                <button type="submit" class="btn btn-lg rounded-pill px-5 fw-bold text-dark w-100 shadow-sm" style="background-color: #A3D8DE;">
+                <button type="submit" form="arqueoForm" class="btn btn-lg rounded-pill px-5 fw-bold text-dark w-100 shadow-sm" style="background-color: #A3D8DE;">
                     <i class="fa-solid fa-lock me-2"></i> Cerrar Caja y Guardar Arqueo
                 </button>
             </div>
-        </form>
-        {% endif %}
+            {% endif %}
     </div>
 </div>
 

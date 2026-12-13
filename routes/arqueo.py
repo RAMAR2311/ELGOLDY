@@ -93,7 +93,9 @@ def nuevo():
                 retiro_grueso=retiro_grueso,
                 observaciones_gastos=observaciones_gastos,
                 total_efectivo_sistema=total_efectivo,
-                total_transferencia_sistema=total_transferencia
+                total_transferencia_sistema=total_transferencia,
+                stock_pan_cierre=stock_pan,
+                stock_salchicha_cierre=stock_salchicha
             )
 
             db.session.add(nuevo_arqueo)
@@ -138,6 +140,15 @@ def nuevo():
             current_app.logger.error("Error crítico al guardar arqueo de caja.", exc_info=True)
             flash('Ocurrió un error interno al guardar el arqueo de caja.', 'danger')
 
+    stock_es_historico = False
+    if arqueo_existente:
+        if arqueo_existente.stock_pan_cierre is not None:
+            stock_pan = arqueo_existente.stock_pan_cierre
+            stock_es_historico = True
+        if arqueo_existente.stock_salchicha_cierre is not None:
+            stock_salchicha = arqueo_existente.stock_salchicha_cierre
+            stock_es_historico = True
+
     return render_template(
         'arqueo/form.html',
         fecha=fecha_str,
@@ -149,7 +160,8 @@ def nuevo():
         base_sugerida=base_sugerida,
         resumen_ventas_productos=resumen_ventas_productos,
         stock_pan=stock_pan,
-        stock_salchicha=stock_salchicha
+        stock_salchicha=stock_salchicha,
+        stock_es_historico=stock_es_historico
     )
 
 @arqueo_bp.route('/reporte', methods=['GET'])

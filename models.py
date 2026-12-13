@@ -243,6 +243,8 @@ class ArqueoCaja(db.Model):
     observaciones_gastos = db.Column(db.String(255), nullable=True)
     total_efectivo_sistema = db.Column(db.Numeric(10, 2), nullable=False, default=0.0)
     total_transferencia_sistema = db.Column(db.Numeric(10, 2), nullable=False, default=0.0)
+    stock_pan_cierre = db.Column(db.Integer, nullable=True)
+    stock_salchicha_cierre = db.Column(db.Integer, nullable=True)
     fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
 
     def __init__(self, **kwargs):
